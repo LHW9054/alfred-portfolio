@@ -1,0 +1,83 @@
+# xcodegen 으로 Alfred.xcodeproj 를 만든다:  cd ios && xcodegen generate
+name: Alfred
+options:
+  bundleIdPrefix: local.alfred
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+settings:
+  base:
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    CODE_SIGN_STYLE: Automatic
+    # 개발자 팀(DEVELOPMENT_TEAM)과 접근 열쇠(ALFRED_KEY)는 Local.xcconfig / build.sh 가 넣음 (저장소 제외)
+    # 폰이 접속할 맥 주소는 Local.xcconfig (저장소 제외)의 ALFRED_SERVER — 예: http://내맥이름.local:8100
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+targets:
+  Alfred:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+      # 웹 화면 파일을 앱 안에 넣어 맥 없이도 열리게 (alfred://app/...)
+      - path: ../src/main/resources/static
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.ios
+        INFOPLIST_FILE: App/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"   # 아이폰만 (12/13: 아이패드 뺌)
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: AlfredWatch
+  # 애플워치 앱 (아이폰 앱 안에 들어가서 같이 설치됨)
+  AlfredWatch:
+    type: application
+    platform: watchOS
+    sources: [Watch, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.ios.watchkitapp
+        INFOPLIST_FILE: Watch/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+    dependencies:
+      - target: AlfredWatchWidget
+  AlfredWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources: [WatchWidget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.ios.watchkitapp.widget
+        INFOPLIST_FILE: WatchWidget/Info.plist
+  # 맥 앱 (서버 화면을 창으로) + 맥 바탕화면 위젯
+  AlfredMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: MacApp
+    settings:
+      base:
+        PRODUCT_NAME: Alfred
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.mac
+        INFOPLIST_FILE: MacApp/Info.plist
+        ENABLE_HARDENED_RUNTIME: NO
+    dependencies:
+      - target: AlfredMacWidget
+  AlfredMacWidget:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources: [MacWidget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.mac.widget
+        INFOPLIST_FILE: MacWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: MacWidget/MacWidget.entitlements

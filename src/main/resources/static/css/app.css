@@ -1,0 +1,692 @@
+/* Alfred — 상아색 바탕 · 남색 · 놋쇠 (폰 우선). 색은 어두운 알프레드 하나 */
+:root {
+  --bg: #f5f2ec;
+  --surface: #ffffff;
+  --soft: #f0ece4;
+  --text: #1f2633;
+  --muted: #858079;
+  --line: #ebe6dc;
+  --accent: #1f2b42;      /* 남색: 버튼 · 강조 */
+  --accent-2: #8d9bb3;    /* 회청색: 막대 · 장식 */
+  --accent-soft: #ece6d8;
+  --blue: #3f6fb8;
+  --blue-soft: #edf2fa;
+  --good: #3a9e6e;
+  --good-soft: #e5f4ec;
+  --warn: #d49a2a;
+  --warn-soft: #fbf1db;
+  --bad: #d65c63;
+  --bad-soft: #fbeaeb;
+  --dusk: #e6e2ea;
+  --dusk-text: #4d4659;
+  --radius: 22px;
+  --shadow: 0 1px 3px rgba(31, 43, 66, .04), 0 10px 28px rgba(31, 43, 66, .06);
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); min-height: 100%; }   /* 끝까지 스크롤해도 같은 색 */
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Hiragino Sans", sans-serif;
+  line-height: 1.5; font-size: 15px;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+a { color: var(--blue); }
+.muted { color: var(--muted); font-weight: 400; font-size: .88em; }
+.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* ───── 상단 바 / 하단 탭 ───── */
+.topbar {
+  position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line); padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display: flex; align-items: center; gap: 12px;
+}
+.logo { font-weight: 800; font-size: 1.1rem; color: var(--text); text-decoration: none; white-space: nowrap; }
+.topnav { display: flex; gap: 2px; flex: 1; }
+.topnav a { padding: 6px 12px; border-radius: 999px; color: var(--muted); text-decoration: none; font-size: .93rem; white-space: nowrap; }
+.topnav a.active { background: var(--accent-soft); color: var(--text); font-weight: 700; }
+.sync-badge { margin-left: auto; font-size: .78rem; padding: 4px 10px; border-radius: 999px; background: var(--soft); color: var(--muted); white-space: nowrap; border: 0; font-family: inherit; cursor: pointer; }
+.sync-badge.pending { background: var(--warn-soft); color: #7a5600; }
+.sync-badge.offline { background: var(--bad-soft); color: var(--bad); }
+.sync-badge.ok { background: var(--good-soft); color: var(--good); }
+
+.tabbar {
+  display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+  background: rgba(255, 255, 255, .96); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.tabbar a { flex: 1; display: grid; justify-items: center; gap: 1px; text-decoration: none; color: var(--muted); font-size: .68rem; padding: 4px 0; border-radius: 10px; }
+.tabbar a .i { font-size: 1.25rem; line-height: 1.2; }
+.tabbar a.active { color: var(--text); font-weight: 700; background: var(--accent-soft); }
+
+@media (max-width: 760px) {
+  .topnav { display: none; }
+  .tabbar { display: flex; }
+}
+@media (min-width: 761px) { body { padding-bottom: 32px; } }
+
+.container { max-width: 1080px; margin: 0 auto; padding: 18px 16px 24px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 4px 0 16px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; font-size: 1.5rem; letter-spacing: -.02em; word-spacing: .2em; }
+.page-head p { margin: 2px 0 0; color: var(--muted); }
+
+/* ───── 카드 ───── */
+.card { background: var(--surface); border: 1px solid rgba(239,233,225,.7); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.card-head h2 { font-size: 1.02rem; margin: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.grid2 > .card, .grid3 > .card { margin-bottom: 0; }
+.grid2 > *, .grid3 > * { min-width: 0; } /* 넓은 표가 카드를 밀어내지 않고 카드 안에서 가로 스크롤 */
+.stack { display: grid; gap: 14px; margin-bottom: 14px; }
+@media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.empty { color: var(--muted); font-size: .9rem; padding: 6px 0; }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.stat { background: var(--soft); border-radius: 16px; padding: 10px 12px; display: grid; gap: 1px; }
+.stat span { color: var(--muted); font-size: .78rem; }
+.stat b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.stat small { color: var(--muted); font-size: .75rem; }
+.big { font-size: 2rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+
+/* 상태 색 */
+.st-good { background: var(--good-soft); color: var(--good); }
+.st-warn { background: var(--warn-soft); color: #8a6200; }
+.st-bad { background: var(--bad-soft); color: var(--bad); }
+.st-none { background: var(--soft); color: var(--muted); }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .82rem; font-weight: 700; white-space: nowrap; }
+
+/* ───── 버튼 / 입력 ───── */
+.btn { border: 0; border-radius: 999px; padding: 9px 18px; background: var(--accent); font: inherit; font-weight: 700; background: var(--accent); color: #fff; cursor: pointer; white-space: nowrap; }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }   /* 링크로 만든 버튼(📥 엑셀)도 다른 버튼과 같게 */
+.btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); font-weight: 600; }
+.btn.small { padding: 5px 10px; font-size: .84rem; border-radius: 9px; }
+.btn.blue { background: var(--blue); }
+.btn:disabled { opacity: .5; }
+.icon-btn { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: .9rem; padding: 4px 6px; }
+
+form.inline { display: grid; gap: 10px; }
+.field { display: grid; gap: 4px; font-size: .85rem; color: var(--muted); }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+input, select, textarea {
+  font: inherit; font-size: 16px; /* iOS 확대 방지 */
+  padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--text); width: 100%;
+}
+textarea { min-height: 64px; resize: vertical; }
+.fields > * { min-width: 0; }
+input[type=date], input[type=time] { min-width: 0; -webkit-appearance: none; appearance: none; min-height: 42px; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.check { display: flex; align-items: center; gap: 6px; color: var(--text); font-size: .92rem; }
+.check input { width: auto; }
+.row-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+/* ───── 목록 ───── */
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+.list li:last-child { border-bottom: 0; }
+.list .main { flex: 1; min-width: 0; }
+.list .title { font-weight: 650; }
+.list .sub { color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
+.list .pending { color: #8a6200; font-size: .75rem; margin-left: 6px; }
+.time { font-variant-numeric: tabular-nums; font-weight: 700; min-width: 48px; color: var(--blue); }
+
+/* D-day */
+.dday-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.dday { border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: #fff; position: relative; }
+.dday.pinned { border-color: #f3c27a; background: var(--accent-soft); }
+.dday .label { font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; }
+.dday .t { font-weight: 650; font-size: .92rem; }
+.dday .d { color: var(--muted); font-size: .8rem; }
+.dday .icon-btn { position: absolute; top: 4px; right: 4px; }
+
+/* 진행 막대 */
+.bar { height: 9px; background: var(--soft); border-radius: 999px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.bar.good > i { background: var(--good); }
+
+/* ───── 가계부 ───── */
+.chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 8px; margin: 0 -2px 8px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 13px; font: inherit; font-size: .9rem; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.chip.active { background: var(--text); color: #fff; border-color: var(--text); font-weight: 700; }
+.chip.plan::after { content: "·계획"; font-size: .7rem; opacity: .7; }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.summary .stat b { font-size: 1.05rem; }
+.summary .status { display: grid; place-items: center; border-radius: 12px; font-weight: 800; font-size: .95rem; text-align: center; padding: 8px; }
+@media (max-width: 760px) {
+  .summary { grid-template-columns: 1fr 1fr; }
+  .summary .status { grid-column: span 2; order: -1; font-size: 1.05rem; }
+}
+
+.sheet { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.sheet th { text-align: left; color: var(--muted); font-weight: 600; font-size: .76rem; padding: 6px 6px; border-bottom: 1px solid var(--line); background: var(--soft); white-space: nowrap; }
+.sheet th.num { text-align: right; }
+.sheet td { padding: 5px 6px; vertical-align: middle; border-bottom: 1px solid #f2f0ea; }
+.sheet tr.first td { border-top: 1px solid var(--line); }
+.sheet td.cat { font-size: .82rem; color: var(--muted); white-space: nowrap; }
+.sheet td.auto { color: var(--muted); font-style: italic; }
+.sheet tfoot td { font-weight: 800; border-top: 2px solid var(--line); }
+.scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.sheet.wide { min-width: 980px; }
+.sheet.wide td, .sheet.wide th { font-size: .82rem; }
+.sheet.wide td:first-child, .sheet.wide th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
+.sheet.wide th:first-child { background: var(--soft); }
+
+input.amt, input.lbl {
+  font-size: 16px; padding: 5px 8px; border: 1px solid transparent; border-radius: 8px; background: var(--soft); width: 100%;
+}
+input.amt { text-align: right; font-variant-numeric: tabular-nums; min-width: 92px; max-width: 130px; }
+input.lbl { background: transparent; min-width: 90px; padding-left: 4px; }
+input.amt:hover, input.lbl:hover { border-color: var(--line); }
+input.amt.dirty { background: var(--warn-soft); border-color: #f1d27a; }
+.up { color: var(--good); } .down { color: var(--bad); }
+.new { color: var(--blue); font-weight: 700; }
+.note { font-size: .82rem; color: var(--muted); }
+.warnbox { background: var(--warn-soft); color: #7a5600; border-radius: 12px; padding: 10px 14px; font-size: .88rem; margin-bottom: 12px; }
+.infobox { background: var(--blue-soft); color: #1f4fa8; border-radius: 12px; padding: 10px 14px; font-size: .88rem; margin-bottom: 12px; }
+
+/* 달력 (오늘: 최근 5주) */
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.cal div { aspect-ratio: 1; border-radius: 6px; background: var(--soft); font-size: .62rem; color: var(--muted); display: grid; place-items: center; }
+.cal div.done { background: var(--good); color: #fff; font-weight: 700; }
+.cal div.today { outline: 2px solid var(--accent); }
+
+/* 드릴 */
+.drill { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: #fffdf8; }
+.drill b { display: block; }
+.drill .reps { float: right; font-size: .8rem; color: var(--accent); font-weight: 700; }
+
+.toast { position: fixed; bottom: calc(90px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--text); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: .9rem; z-index: 50; max-width: 90vw; text-align: center; }
+.code { font-family: ui-monospace, Menlo, monospace; font-size: .82rem; background: var(--soft); padding: 8px 10px; border-radius: 8px; overflow-wrap: anywhere; display: block; }
+details summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: 4px 0; }
+
+
+/* ───── 부드러운 홈 ───── */
+.hero { position: relative; overflow: hidden; border-radius: 28px; padding: 22px 20px; margin-bottom: 16px; color: #3a2b20;
+  background: #ffe3cc; box-shadow: var(--shadow); }
+.hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(255,255,255,.35); }
+.hero h1 { margin: 0; font-size: 1.55rem; letter-spacing: -.02em; }
+.hero p { margin: 4px 0 0; opacity: .8; }
+.hero .chips2 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; position: relative; z-index: 1; }
+.hero .chip2 { background: rgba(255,255,255,.65); border-radius: 999px; padding: 6px 12px; font-size: .85rem; font-weight: 600; }
+
+.dday-strip { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px; margin-bottom: 8px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.dday-strip::-webkit-scrollbar { display: none; }
+.dcard { flex: 0 0 auto; min-width: 150px; scroll-snap-align: start; border-radius: 22px; padding: 14px 16px; background: #fff; box-shadow: var(--shadow); position: relative; }
+.dcard.c0 { background: #ffefe2; }
+.dcard.c1 { background: #eaf1ff; }
+.dcard.c2 { background: #e6f8ef; }
+.dcard.c3 { background: #f5ecff; }
+.dcard .label { font-size: 1.9rem; font-weight: 800; letter-spacing: -.03em; line-height: 1.1; }
+.dcard .t { font-weight: 700; margin-top: 4px; }
+.dcard .d { color: var(--muted); font-size: .8rem; }
+.dcard .icon-btn { position: absolute; top: 6px; right: 6px; opacity: .5; }
+.dcard.add { display: grid; place-items: center; color: var(--muted); border: 2px dashed var(--line); background: transparent; box-shadow: none; cursor: pointer; font-weight: 700; }
+.section-title { font-size: 1rem; margin: 6px 4px 10px; color: var(--muted); font-weight: 700; }
+
+.tile { display: block; text-decoration: none; color: inherit; }
+.tile .emoji { font-size: 1.6rem; }
+.mini { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mini .stat { padding: 7px 9px; border-radius: 14px; }
+.mini .stat span { font-size: .7rem; }
+.mini .stat b { font-size: .92rem; }
+.mini .stat small { font-size: .68rem; }
+@media (max-width: 420px) { .mini { grid-template-columns: repeat(2, 1fr); } }
+
+/* 좋음(밝게) / 나쁨(어둡게) */
+.is-good { background: var(--good-soft) !important; }
+.is-good b, .is-good .v { color: #1d7a56; }
+.is-bad { background: var(--dusk) !important; color: var(--dusk-text); }
+.is-bad b, .is-bad .v { color: var(--dusk-text); }
+.sheet tr.is-good td, .sheet tr.is-bad td { background: inherit; }
+.arrow { font-size: .72rem; font-weight: 700; margin-left: 4px; }
+
+/* 가계부 표를 더 촘촘하게 */
+.sheet td { padding: 3px 5px; }
+.sheet th { padding: 5px 5px; }
+input.amt { padding: 4px 7px; min-width: 84px; max-width: 120px; border-radius: 10px; }
+.sheet .add-row { color: var(--accent); background: none; border: 0; font: inherit; font-size: .85rem; cursor: pointer; padding: 4px 0; }
+
+dialog { border: 0; border-radius: 24px; padding: 20px; width: min(420px, 92vw); box-shadow: var(--shadow); }
+dialog::backdrop { background: rgba(40, 30, 20, .3); }
+.bmi-bar { position: relative; height: 12px; border-radius: 999px; margin: 14px 0 22px;
+  background: linear-gradient(90deg, #8fc5ff 0 14%, #6fd3a5 14% 32%, #ffd166 32% 40%, #ffa36c 40% 60%, #ff7b7b 60% 80%, #d9536b 80%); }   /* 눈금 15~40: 18.5 · 23 · 25 · 30 · 35 자리 */
+.bmi-bar i { position: absolute; top: -5px; width: 4px; height: 22px; background: var(--text); border-radius: 2px; }
+.bmi-bar small { position: absolute; top: 16px; font-size: .65rem; color: var(--muted); transform: translateX(-50%); }
+
+
+/* ───── 아이폰 앱 안에서 열렸을 때: 앱이 메뉴를 갖고 있으므로 웹 메뉴는 숨기고 노치 아래부터 사용 ───── */
+html.in-app .tabbar, html.in-app .topnav, html.in-app .logo { display: none !important; }
+html.in-app .topbar { position: fixed; top: calc(env(safe-area-inset-top) + 6px); right: 12px; left: auto; padding: 0;
+  background: transparent; border: 0; backdrop-filter: none; }
+html.in-app body { padding-top: env(safe-area-inset-top); padding-bottom: 110px; }
+html.in-app .container { padding-top: 10px; }
+html.in-app .page-head h1 { font-size: 1.35rem; }
+
+/* 맥 프로그램 안: 창 제목 줄이 따로 있으므로 위쪽 바를 조금 얇게 */
+html.in-mac .topbar { padding-top: 8px; }
+
+/* ───── 지갑: 오늘 쓸 돈 · 이번 주 · 내 돈(역할별) · 카드값 · 고정 지출 ───── */
+.hero-card { background: var(--accent-soft); }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.warnbox { margin-top: 10px; background: var(--bad-soft); color: #9b2f38; border-radius: 12px; padding: 10px 12px; font-size: .88rem; }
+.week { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.week-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; height: 74px; margin-top: 8px; }
+.wb { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; font-size: .7rem; color: var(--muted); }
+.wb i { width: 70%; min-height: 3px; border-radius: 6px; background: var(--accent-2); display: block; }
+.wb i.over { background: var(--bad); }
+.wb.today span { color: var(--text); font-weight: 800; }
+.wb.future i { background: var(--line); }
+.money-roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.role-box { border-radius: 16px; padding: 12px; background: var(--soft); min-width: 0; }
+.role-box.save { background: var(--blue-soft); }
+.role-box.living { background: var(--accent-soft); grid-column: 1 / -1; }
+.role-box.env { background: var(--warn-soft); }
+.role-box .role { font-size: .74rem; color: var(--muted); font-weight: 700; }
+.role-box .name { font-size: .86rem; overflow-wrap: anywhere; }
+.role-box .amt { font-size: 1.35rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.role-box .note { font-size: .72rem; color: var(--muted); margin-top: 4px; }
+.tag { display: inline-block; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-top: 4px; }
+.tag.ok { background: var(--good-soft); color: var(--good); }
+.tag.warn { background: var(--warn-soft); color: #8a6200; }
+.mini-list { list-style: none; padding: 0; margin: 8px 0 4px; font-size: .84rem; }
+.mini-list li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; border-bottom: 1px dashed rgba(0,0,0,.06); }
+.mini-list li span { min-width: 0; overflow-wrap: anywhere; }
+.mini-list li b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.free { margin-top: 6px; font-size: .9rem; }
+.free.neg b { color: var(--bad); }
+.sub-h { font-size: .86rem; color: var(--muted); margin: 10px 4px 0; }
+.list.bills li, .list.fixed li { align-items: center; flex-wrap: wrap; }
+.list.bills .title .dd { font-size: .78rem; font-weight: 700; color: var(--muted); margin-left: 6px; white-space: nowrap; }
+.list.bills .is-soon .dd { color: var(--bad); }
+.list.bills .btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; width: 100%; }
+@media (min-width: 520px) { .list.bills .btns { width: auto; } }
+.list .is-paid { opacity: .55; }
+.checkbtn { border: 0; background: none; font-size: 1.25rem; padding: 0 2px; cursor: pointer; }
+
+.week6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.week6 button { border: 0; border-radius: 12px; padding: 8px 0; background: var(--soft); font: inherit; font-size: .82rem; color: var(--muted); cursor: pointer; }
+.week6 button.went { background: var(--good); color: #fff; font-weight: 800; }
+.week6 button.today { outline: 2px solid var(--accent); }
+.week6 button:disabled { opacity: .4; cursor: default; }
+
+/* 카드 제목이 세로로 쪼개지지 않게: 제목은 한 줄, 버튼들이 아래로 내려감 */
+.card-head { flex-wrap: wrap; }
+.card-head h2 { white-space: nowrap; }
+
+/* 지갑 탭 (내 돈 · 카드값 · 고정·수입 · 기록 · 통계) */
+.seg { display: flex; gap: 6px; overflow-x: auto; margin: 0 0 12px; padding: 2px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.seg::-webkit-scrollbar { display: none; }
+.seg button { flex: 1 0 auto; border: 0; border-radius: 999px; padding: 8px 14px; background: var(--surface); color: var(--muted); font: inherit; font-size: .88rem; font-weight: 700; box-shadow: var(--shadow); cursor: pointer; white-space: nowrap; }
+.seg button.on { background: var(--accent); color: #fff; }
+.link-btn { border: 0; background: none; color: var(--muted); font: inherit; font-size: .74rem; text-decoration: underline; cursor: pointer; padding: 0; }
+.deposit { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255,255,255,.7); font-size: .86rem; }
+.deposit .note { display: block; font-size: .72rem; color: var(--muted); }
+.day-h { font-size: .84rem; color: var(--muted); margin: 12px 4px 2px; display: flex; justify-content: space-between; }
+details.more > summary { font-size: .84rem; color: var(--muted); cursor: pointer; margin: 4px 2px; }
+/* 색 고르기 (과목 색) */
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.swatch { display: grid; justify-items: center; gap: 2px; font-size: .72rem; color: var(--muted); cursor: pointer; }
+.swatch input { position: absolute; opacity: 0; pointer-events: none; }
+.swatch i { width: 28px; height: 28px; border-radius: 50%; display: block; border: 3px solid transparent; box-shadow: 0 0 0 1px rgba(0,0,0,.08); }
+.swatch input:checked + i { border-color: #fff; box-shadow: 0 0 0 2px var(--text); }
+.swatch input:checked ~ span { color: var(--text); font-weight: 700; }
+
+
+/* ═════ Alfred (2026-11 개편): 선 없는 표 · 색 점 · 단순한 입력 ═════ */
+.logo { display: inline-flex; align-items: center; gap: 8px; font-family: "Avenir Next", -apple-system, sans-serif; font-weight: 600; letter-spacing: .02em; }
+.logo .al { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1f2b42; color: #fff;
+  font-size: .66rem; font-weight: 600; box-shadow: inset 0 0 0 3px #1f2b42, inset 0 0 0 4px rgba(255,255,255,.9); }
+.sync-badge { width: 14px; height: 14px; padding: 0; border-radius: 50%; font-size: 0; line-height: 14px; text-align: center; }
+.sync-badge.ok { background: var(--good); }
+.sync-badge.offline { background: #b9b4ab; }
+.sync-badge.pending { background: var(--warn); color: #fff; width: auto; min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; font-size: .68rem; font-weight: 800; border-radius: 999px; }
+.card { border: 0; }
+.btn { background: var(--accent); }
+.btn.ghost { border-color: transparent; background: var(--soft); }
+input, select, textarea { border-color: transparent; background: var(--soft); }
+input:focus, select:focus, textarea:focus { outline: 2px solid rgba(31,43,66,.35); border-color: transparent; background: #fff; }
+
+/* 표: 선 없이, 줄 사이 여백과 옅은 줄무늬로 */
+.sheet th { border: 0; background: transparent; color: var(--muted); padding-bottom: 8px; }
+.sheet td { border: 0; padding: 4px 5px; }
+.sheet tbody tr:nth-child(even) td { background: rgba(31,43,66,.025); }
+.sheet tr.first td { border: 0; padding-top: 10px; }
+.sheet tfoot td { border: 0; padding-top: 10px; color: var(--accent); }
+.sheet.wide td:first-child, .sheet.wide th:first-child { background: var(--surface); }
+.list li { border-bottom: 0; padding: 9px 2px; }
+.list li + li { box-shadow: 0 -1px 0 rgba(31,43,66,.04); }
+.week { border-top: 0; }
+
+/* 상태: 글 없이 색 점 */
+.dot-st { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; background: #c4bfb6; }
+.dot-st.st-good { background: var(--good); } .dot-st.st-warn { background: var(--warn); } .dot-st.st-bad { background: var(--bad); }
+.summary .status { padding: 0; background: none !important; }
+.summary .status .dot-st { width: 18px; height: 18px; }
+
+/* 지갑: 오늘 쓸 돈 */
+.hero-card { background: var(--surface); }
+.money-hero { display: grid; gap: 4px; }
+.money-hero .label { color: var(--muted); font-weight: 700; font-size: .9rem; display: flex; align-items: center; gap: 8px; }
+.money-hero .big { font-size: 2.6rem; color: var(--accent); }
+.money-hero .week-left { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; font-weight: 700; }
+.money-hero .week-left b { font-size: 1.3rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.neg { color: var(--bad) !important; }
+.wb i { background: var(--accent-2); }
+
+/* 한 줄 입력 (금액 크게) */
+.quick-in { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.quick-in input.big-in { font-size: 1.6rem; font-weight: 800; padding: 10px 14px; }
+.chips-in { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips-in button { border: 0; border-radius: 999px; padding: 6px 12px; background: var(--soft); font: inherit; font-size: .88rem; color: var(--text); cursor: pointer; }
+.chips-in button.on { background: var(--accent); color: #fff; font-weight: 700; }
+
+/* 가계부 위쪽: 내 돈 · 고정 · 카드값 */
+.acc-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; }
+.acc-row + .acc-row { box-shadow: 0 -1px 0 rgba(31,43,66,.04); }
+.acc-row .name { flex: 1; min-width: 0; font-weight: 650; }
+.acc-row input.bal { max-width: 150px; text-align: right; font-weight: 800; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.fix-row { display: flex; align-items: center; gap: 10px; padding: 8px 2px; cursor: pointer; }
+.fix-row .box { width: 24px; height: 24px; border-radius: 7px; background: var(--soft); display: grid; place-items: center; font-size: .9rem; flex: none; }
+.fix-row.on .box { background: var(--good); color: #fff; }
+.fix-row.on .name { color: var(--muted); text-decoration: line-through; }
+.fix-row .name { flex: 1; min-width: 0; }
+.sec-title { font-size: .82rem; color: var(--muted); font-weight: 700; margin: 4px 2px 2px; letter-spacing: .02em; }
+
+/* 통계 막대 그래프 */
+.vbars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; align-items: end; height: 140px; margin-top: 8px; }
+.vbars .col { display: grid; justify-items: center; gap: 4px; align-content: end; height: 100%; font-size: .7rem; color: var(--muted); }
+.vbars .col i { width: 70%; border-radius: 8px 8px 3px 3px; background: var(--accent-2); display: block; min-height: 3px; }
+.vbars .col.now i { background: var(--accent); }
+.vbars .col b { font-size: .68rem; color: var(--text); font-weight: 700; }
+.hbar { display: grid; grid-template-columns: 6.5em 1fr auto; gap: 8px; align-items: center; font-size: .86rem; margin: 6px 0; }
+.hbar .t { height: 10px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.hbar .t i { display: block; height: 100%; background: var(--accent-2); border-radius: 999px; }
+
+/* 앱 안에서는 위쪽 버튼이 이미 화면 이름을 보여 주므로 제목·설명은 숨김 */
+html.in-app .page-head h1, html.in-app .page-head p { display: none; }
+html.in-app .page-head { margin: 0 0 8px; justify-content: flex-end; }
+html.in-app .page-head:not(:has(.row-actions)) { display: none; }
+/* 첫 화면 (맥 · 브라우저): 아이폰 오늘 화면과 같은 모양 */
+.home { display: grid; gap: 16px; max-width: 860px; }
+.home .grid2 > .card { margin: 0; }
+.day-card { position: relative; overflow: hidden; border-radius: 26px; padding: 22px 22px 18px; color: #1f2b42;
+  background: #ebedf2; }
+.day-card.morning { background: #fae6c2; }
+.day-card.night { background: #1f2b42; color: #f5f5f7; }
+.day-card .date { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; font-family: Georgia, "Apple SD Gothic Neo", serif; }
+.day-card .left { opacity: .7; font-weight: 600; margin-top: 2px; }
+.day-card .dchips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; position: relative; z-index: 1; }
+.day-card .dchip { position: relative; display: grid; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.6); border: 0; font: inherit; color: inherit; min-width: 84px; }
+.day-card.night .dchip { background: rgba(255,255,255,.1); }
+.day-card .dchip span { font-size: .78rem; font-weight: 600; opacity: .75; }
+.day-card .dchip b { font-size: 1.25rem; font-weight: 800; }
+.day-card .dchip.add { min-width: 44px; place-items: center; font-size: 1.2rem; cursor: pointer; opacity: .7; }
+.day-card .dchip .x { position: absolute; top: 2px; right: 4px; border: 0; background: none; color: inherit; opacity: 0; font-size: .7rem; cursor: pointer; }
+.day-card .dchip:hover .x { opacity: .6; }
+.day-card .mark { position: absolute; right: 18px; bottom: -6px; font: 600 5.4rem "Avenir Next", sans-serif; opacity: .07; pointer-events: none; }
+.habit6 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.habit6 a { display: grid; place-items: center; height: 60px; border-radius: 16px; background: rgba(255,255,255,.4); font-size: 1.5rem; text-decoration: none; filter: grayscale(1); opacity: .45; }
+.habit6 a.on { background: #fff; filter: none; opacity: 1; box-shadow: inset 0 0 0 1.5px rgba(31,43,66,.85), 0 3px 10px rgba(31,43,66,.08); }
+
+/* ═════ 둥근 글꼴 (딱딱하지 않게) ═════ */
+body, input, select, textarea, button { font-family: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Hiragino Maru Gothic ProN", sans-serif; }
+.day-card .date { font-family: ui-rounded, "SF Pro Rounded", -apple-system, "Apple SD Gothic Neo", sans-serif; }
+
+/* ═════ 어두운 Alfred — 색은 이것 하나 (12/8) ═════ */
+html:not([data-theme]), html[data-theme="alfred"] {
+  --bg: #0f141d; --surface: #1a2130; --soft: #232c3d; --text: #e8ebf1; --muted: #8e97a7; --line: #2a3346;
+  --accent: #dfe6f2; --accent-2: #6f84a8; --accent-soft: #263044; --lit: #8ca3cf;
+  --blue: #8fb0ea; --blue-soft: #1e2a40; --good: #5cc497; --good-soft: #1c3329; --warn: #e6b04f; --warn-soft: #362d1a;
+  --bad: #f07f86; --bad-soft: #3a2125; --dusk: #2b2836; --dusk-text: #c9c2d6;
+  --shadow: 0 1px 2px rgba(0,0,0,.25), 0 10px 28px rgba(0,0,0,.25); color-scheme: dark;
+}
+:root { --lit: #ffe3bd; }
+html:not([data-theme]) .btn, html[data-theme="alfred"] .btn { color: #11161f; }
+html:not([data-theme]) .btn.ghost, html[data-theme="alfred"] .btn.ghost { color: var(--text); }
+html:not([data-theme]) .topbar, html[data-theme="alfred"] .topbar { background: rgba(15,20,29,.88); border-color: var(--line); }
+html:not([data-theme]) .tabbar, html[data-theme="alfred"] .tabbar { background: rgba(15,20,29,.94); border-color: var(--line); }
+html:not([data-theme]) .toast, html[data-theme="alfred"] .toast { background: #e8ebf1; color: #11161f; }
+html:not([data-theme]) .chip, html[data-theme="alfred"] .chip { background: var(--surface); border-color: var(--line); }
+html:not([data-theme]) .chip.active, html[data-theme="alfred"] .chip.active { background: var(--accent); color: #11161f; border-color: var(--accent); }
+html:not([data-theme]) .chips-in button.on, html[data-theme="alfred"] .chips-in button.on,
+html:not([data-theme]) .seg button.on, html[data-theme="alfred"] .seg button.on { background: var(--accent); color: #11161f; }
+html:not([data-theme]) .sheet tbody tr:nth-child(even) td, html[data-theme="alfred"] .sheet tbody tr:nth-child(even) td { background: rgba(255,255,255,.025); }
+html:not([data-theme]) .list li + li, html[data-theme="alfred"] .list li + li,
+html:not([data-theme]) .acc-row + .acc-row, html[data-theme="alfred"] .acc-row + .acc-row { box-shadow: 0 -1px 0 rgba(255,255,255,.05); }
+html:not([data-theme]) .dday, html[data-theme="alfred"] .dday,
+html:not([data-theme]) .drill, html[data-theme="alfred"] .drill,
+html:not([data-theme]) dialog, html[data-theme="alfred"] dialog { background: var(--surface); color: var(--text); border-color: var(--line); }
+html:not([data-theme]) input:focus, html[data-theme="alfred"] input:focus,
+html:not([data-theme]) select:focus, html[data-theme="alfred"] select:focus,
+html:not([data-theme]) textarea:focus, html[data-theme="alfred"] textarea:focus { background: var(--soft); outline-color: var(--accent-2); }
+html:not([data-theme]) .habit6 a, html[data-theme="alfred"] .habit6 a { background: var(--soft); }
+html:not([data-theme]) .habit6 a.on, html[data-theme="alfred"] .habit6 a.on { background: var(--lit); box-shadow: none; }
+html:not([data-theme]) .day-card, html[data-theme="alfred"] .day-card { background: #1e2738; color: #f2f3f6; }
+html:not([data-theme]) .day-card.morning, html[data-theme="alfred"] .day-card.morning { background: #3a3024; }
+html:not([data-theme]) .day-card .dchip, html[data-theme="alfred"] .day-card .dchip { background: rgba(255,255,255,.08); }
+html:not([data-theme]) .logo .al, html[data-theme="alfred"] .logo .al { background: #e8ebf1; color: #11161f; box-shadow: inset 0 0 0 3px #e8ebf1, inset 0 0 0 4px rgba(17,22,31,.8); }
+html:not([data-theme]) .fix-row.on .box, html[data-theme="alfred"] .fix-row.on .box { color: #11161f; }
+html:not([data-theme]) .vbars .col.now i, html[data-theme="alfred"] .vbars .col.now i { background: var(--accent); }
+html:not([data-theme]) .wb.today span, html[data-theme="alfred"] .wb.today span { color: var(--text); }
+
+/* ───── 앱 화면과 한 느낌으로 (Alfred 어두운 테마): 네이티브 카드와 같은 색·모서리·여백, 테두리·그림자 없음 ───── */
+html:not([data-theme]) .card, html[data-theme="alfred"] .card {
+  background: #1a2130; border: 0; box-shadow: none; border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+html:not([data-theme]) .card-head h2, html[data-theme="alfred"] .card-head h2 { font-size: .95rem; font-weight: 700; color: rgba(232,235,241,.8); }
+html:not([data-theme]) .stack, html[data-theme="alfred"] .stack,
+html:not([data-theme]) .grid2, html[data-theme="alfred"] .grid2 { gap: 12px; }
+html:not([data-theme]) .seg button, html[data-theme="alfred"] .seg button { box-shadow: none; }
+html:not([data-theme]) input, html[data-theme="alfred"] input,
+html:not([data-theme]) select, html[data-theme="alfred"] select,
+html:not([data-theme]) textarea, html[data-theme="alfred"] textarea { border-color: transparent; border-radius: 12px; }
+/* 앱 안에서는 맥 연결 상태를 프로필 테두리로 보여 주므로 웹의 상태 점은 숨김 */
+html.in-app .topbar { display: none !important; }
+
+/* 주짓수 띠 그랄 (글꼴에 없는 ▮▯ 대신) */
+.stripes { display: inline-flex; gap: 4px; vertical-align: middle; margin-left: 8px; }
+.stripes i { width: 7px; height: 20px; border-radius: 2px; background: rgba(255,255,255,.18); }
+.stripes i.on { background: #f2f3f6; }
+
+/* 옆으로 밀지 않기: 달 버튼은 여러 줄로, 12달 표는 위아래로 */
+#tabs.chips, .chips.wrap { flex-wrap: wrap; overflow: visible; }
+.cur-head { font-size: 1.05rem; margin: 18px 4px 10px; }
+.vrow { padding: 10px 0; }
+.vrow + .vrow { box-shadow: 0 -1px 0 rgba(255,255,255,.06); }
+.vrow-head { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: .92rem; }
+.vgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px 8px; }
+.vgrid div { display: flex; flex-direction: column; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.vgrid small { color: var(--muted); font-size: .68rem; }
+.cur-month { margin-top: 6px; }
+.cur-month summary { padding: 8px 2px; cursor: pointer; }
+
+/* 폰에서 가계부 표: 칸을 줄여 끼워 넣으면 글자가 잘리므로, 한 줄을 두 줄로 나눠 보여 줌
+   1줄: 항목 · 금액 입력 · 지우기 / 2줄: 총액·비율 같은 나머지 (칸 이름과 함께, 오른쪽 정렬) */
+@media (max-width: 700px) {
+  html, body { overflow-x: hidden; }
+  .scroll-x { overflow-x: visible; }
+  .sheet, .sheet tbody, .sheet tfoot { display: block; width: 100%; }
+  .sheet thead { display: none; }
+  /* 항목마다 둥근 칸으로 나눠서 구분이 뚜렷하게 (색이 들어간 줄도 둥글게) */
+  .sheet tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 12px; margin-bottom: 7px;
+    background: rgba(255,255,255,.04); border-radius: 14px; }
+  .sheet tr.is-good, .sheet tr.is-bad { border-radius: 14px; }
+  .sheet td { display: block; border: 0 !important; padding: 0 !important; background: none !important; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; font-size: .86rem; }
+  .sheet td:empty { display: none; }
+  .sheet td.cat { order: 0; flex: 0 0 100%; font-size: .74rem; font-weight: 800; color: var(--accent-2); }
+  /* 이름 칸이 줄어들 수 있게 (12/2 점검: 이름 40% + 금액 + ✕ 가 안 들어가서 ✕ 만 아랫줄로 떨어졌음) */
+  .sheet td:not(.num):not(.cat) { order: 1; flex: 1 1 0; min-width: 0; }
+  .sheet td.num:has(input) { order: 2; flex: 0 0 auto; }
+  .sheet td:not(.num):not(.cat):has(.icon-btn) { order: 3; flex: 0 0 auto; }
+  .sheet td.num:not(:has(input)) { order: 4; flex: 1 1 100%; text-align: right; font-size: .76rem; color: var(--muted); }
+  .sheet td.num:not(:has(input))[data-label]::before { content: attr(data-label) "  "; opacity: .75; }
+  .sheet input.amt { width: 108px; min-width: 108px; max-width: 108px; font-size: .86rem; padding: 5px 6px; box-sizing: border-box; }
+  .sheet input.lbl { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; font-size: .86rem; padding: 4px 2px; }
+  .sheet tfoot tr { justify-content: space-between; font-weight: 800; background: var(--accent-soft); margin-top: 4px; }
+  /* 입력칸이 여러 개인 줄(원화 자산: 이달 입금액·보유량·총합): 이름은 윗줄, 칸 세 개는 아랫줄에 나란히 */
+  .sheet tr.multi td:not(.num):not(.cat):not(:has(.icon-btn)) { flex: 1 1 calc(100% - 44px); }
+  .sheet tr.multi td.num:has(input) { order: 4; flex: 1 1 28%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sheet tr.multi td.num:has(input)::before { content: attr(data-label); font-size: .66rem; color: var(--muted); }
+  .sheet tr.multi input.amt { width: 100%; min-width: 0; max-width: none; }
+  .sheet tfoot td.num { order: 2; flex: 0 0 auto; color: var(--text); font-size: .86rem; text-align: right; }
+  .sheet .icon-btn { width: 26px; height: 26px; padding: 0; }
+  /* 같은 분류의 줄은 한 덩어리로 붙여 보이게 (12/2 점검: '+ 추가'로 넣은 줄이 따로 떨어진 칸처럼 보였음) */
+  .sheet tbody tr.first ~ tr:not(.first) { margin-top: -7px; border-top-left-radius: 0; border-top-right-radius: 0; border-top: 1px solid rgba(255,255,255,.05); }
+  .sheet tbody tr.first:has(+ tr:not(.first)), .sheet tbody tr.first ~ tr:not(.first):has(+ tr:not(.first)) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+}
+
+/* 앱 안(아이폰): 고정 배경은 iOS 에서 첫 화면 높이까지만 그려져 아래로 내리면 색이 끊김 → 고정하지 않고 바탕색으로 */
+html.in-app body { background-attachment: scroll; min-height: 100vh; }
+
+/* 앱 안 가계부: '내 돈'·고정 지출은 앱의 지갑·이번달에 있으므로 숨김 (늦게 뜨면서 화면을 밀어 잘못 눌리던 것) */
+html.in-app body.money-page #top { display: none; }
+
+/* 지갑에서 자동으로 채운 칸 */
+input.amt.wallet-auto { background: rgba(92,196,151,.12) !important; color: var(--good); cursor: default; }
+.wallet-tag { display: inline-block; margin-left: 4px; font-size: .62rem; font-weight: 800; color: var(--good); background: rgba(92,196,151,.15); border-radius: 6px; padding: 1px 5px; vertical-align: middle; }
+@media (max-width: 700px) { .sheet td.num:has(.wallet-tag) { display: flex; align-items: center; gap: 4px; } }
+.sheet tr:has(input.wallet-auto) td:has(.icon-btn) { display: none; }   /* 지갑 칸은 앱에서 고치므로 지우기 버튼 숨김 */
+.bjj-prog { margin-top: 12px; padding: 12px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.bjj-prog .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,.08); margin-top: 8px; overflow: hidden; }
+.bjj-prog .bar i { display: block; height: 100%; border-radius: 999px; background: #5b8def; }
+.bjj-prog .grid2 { grid-template-columns: 1fr 1fr; }
+.rep-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.rep-chips span { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: rgba(91,141,239,.16); color: #8fb0ea; }
+.rep-card { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.rep-list { display: grid; gap: 4px; margin-top: 8px; }
+.rep-list div { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.04); font-size: .85rem; }
+.check-field { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; }
+.check-field input { width: auto; }
+
+/* 가계부: Numbers 원본과 같은 글꼴 (Helvetica Neue + 한글은 Apple SD 산돌고딕 Neo, 나눔고딕) */
+body.money-page, body.money-page input, body.money-page select, body.money-page textarea, body.money-page button {
+  font-family: "Helvetica Neue", Helvetica, "Apple SD Gothic Neo", "NanumGothic", sans-serif;
+  font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+body.money-page h2, body.money-page h3, body.money-page .sheet th, body.money-page .sheet td.cat { font-weight: 500; }
+body.money-page .sheet tfoot td, body.money-page b, body.money-page strong { font-weight: 700; }
+body.money-page .sheet td.auto { font-style: normal; }
+
+/* ── 가계부: 일본(엔)·한국(원) 구역을 색으로 확실히 나눔 + 항목 추가 버튼 뚜렷하게 (테스트 후기 11/28·11/29) ── */
+.cur { border-left: 5px solid var(--cur-c); padding-left: 10px; margin: 6px 0 18px; }
+.cur.jp { --cur-c: #d9465a; }
+.cur.kr { --cur-c: #2f6fd6; }
+.cur .cur-head { color: var(--cur-c); font-weight: 800; margin-top: 10px; }
+.cur .card-head h2 { display: inline-flex; align-items: center; gap: 6px; }
+.cur .card-head h2::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--cur-c); }
+.sheet .add-row { display: inline-flex; align-items: center; gap: 4px; color: var(--surface); background: var(--accent); border-radius: 999px;
+  padding: 6px 14px; font-weight: 700; font-size: .85rem; margin: 4px 0; }
+.cur .sheet .add-row { background: var(--cur-c); color: #fff; }
+html:not([data-theme]) .cur.jp, html[data-theme="alfred"] .cur.jp { --cur-c: #f0707f; }
+html:not([data-theme]) .cur.kr, html[data-theme="alfred"] .cur.kr { --cur-c: #6f9cf0; }
+.sheet .add-row:active { opacity: .7; }
+/* 카드 제목 옆 '+ 추가'(부채 등)도 표 안 버튼과 같은 모양 (12/2 점검: 회색 네모라 다른 버튼처럼 보였음) */
+.card-head .add-row { display: inline-flex; align-items: center; gap: 4px; color: var(--surface); background: var(--accent); border: 0; border-radius: 999px;
+  padding: 6px 14px; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.cur .card-head .add-row { background: var(--cur-c); color: #fff; }
+.pending-note { background: #fff4d6; color: #6b4e00; border: 1px solid #f1d58a; border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; font-size: .88rem; }
+html:not([data-theme]) .pending-note, html[data-theme="alfred"] .pending-note { background: #3a3220; color: #f3dfa6; border-color: #5d4f2c; }
+input.amt.dirty, input.lbl.dirty { outline: 2px dashed var(--warn, #e6b04f); }
+
+/* ───── 가계부: 입력칸과 계산된 총칸을 뚜렷하게 (후기 12/1) ─────
+   입력칸 = 테두리 있는 칸(눌러서 고치는 곳) · 총칸 = 테두리 없이 색 띠 + 굵은 글씨(자동 계산) */
+.sheet input.amt:not(.wallet-auto) {
+  background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--accent-2) 55%, transparent);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
+}
+.sheet input.amt:not(.wallet-auto):hover { border-color: var(--accent-2); }
+.sheet input.amt:not(.wallet-auto):focus { outline: none; border-color: var(--accent-2); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-2) 28%, transparent); }
+.sheet input.amt.dirty { border-color: #f1d27a; }
+.sheet td.num:not(:has(input)):not(:empty) { background: var(--accent-soft) !important; font-weight: 800; color: var(--text); }
+.sheet tfoot td { background: var(--accent-soft) !important; }
+@media (max-width: 700px) {
+  .sheet td.num:not(:has(input)):not(:empty) { padding: 4px 10px !important; border-radius: 10px; font-size: .8rem; color: var(--text); }
+  .sheet tfoot td { background: none !important; }
+}
+
+/* 가계부 달 버튼: 4×3 + 종합표 넓게 + 다른 해로 (12/1 후기) */
+#tabs.month-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; overflow: visible; white-space: normal; }
+#tabs.month-grid .chip { justify-content: center; text-align: center; margin: 0; }
+#tabs.month-grid .chip.wide { grid-column: span 4; }
+#tabs.month-grid .chip.half { grid-column: span 2; }
+#tabs.month-grid .chip.half.push { grid-column: 3 / span 2; }
+
+/* 가계부: 분류 칸 안에 이름 + 오른쪽 '+ 추가' · 엔화/원화 나눠 보기 · 카드 머리 버튼 오른쪽 (12/1 후기) */
+.sheet td.cat .cat-in { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.sheet td.cat .cat-in .add-row { font-size: .72rem; padding: 2px 8px; flex: 0 0 auto; }
+.card-head .add-row { margin-left: auto; }
+.cur-toggle { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 4px 0 12px; }
+.cur-toggle button { padding: 9px 0; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.cur-toggle button.on { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+#view[data-cur="jp"] .cur.kr, #view[data-cur="kr"] .cur.jp { display: none; }
+
+/* '+ 추가' 위치: 넓은 화면은 그 줄 맨 오른쪽, 폰은 분류 이름 줄 오른쪽 (12/1 후기) */
+.sheet td.end { white-space: nowrap; text-align: right; }
+.sheet td.end .add-desk { margin-right: 6px; }
+@media (min-width: 701px) { .sheet td.cat .cat-in .add-row { display: none; } }
+@media (max-width: 700px) { .sheet .add-desk { display: none; } }
+
+/* 수입은 초록, 지출은 빨강 (12/1 후기) */
+.card.t-in { box-shadow: inset 4px 0 0 var(--income, #70b0f5), var(--shadow); }
+.card.t-in > .card-head h2 { color: var(--income, #70b0f5); }
+.card.t-out { box-shadow: inset 4px 0 0 var(--bad, #e06a6e), var(--shadow); }
+.card.t-out > .card-head h2 { color: var(--bad, #e06a6e); }
+.cur .card.t-in, .card.t-in { border-left: 4px solid var(--income, #70b0f5) !important; }
+.cur .card.t-out, .card.t-out { border-left: 4px solid var(--bad, #e06a6e) !important; }
+.cur .card.t-in > .card-head h2::before { background: var(--income, #70b0f5) !important; }
+.cur .card.t-out > .card-head h2::before { background: var(--bad, #e06a6e) !important; }
+
+/* 종합표 퍼센트 동그라미 (12/1 후기) */
+.rings { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 14px; margin-top: 12px; }
+.ring-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ring-item small { font-size: .74rem; }
+.ring { --p: 0; width: 92px; height: 92px; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent-2, #6f84a8) calc(var(--p) * 1%), var(--soft) 0); }
+.ring.done { background: conic-gradient(var(--good, #3fb980) calc(var(--p) * 1%), var(--soft) 0); }
+.ring span { width: 70px; height: 70px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-weight: 800; font-size: .95rem; }
+
+input.amt.wallet-auto.fixed-edit { cursor: text; border-style: dashed !important; }
+
+/* 운동: 주짓수 | 몸무게 (맥 · 브라우저) */
+.sport-seg { display: flex; gap: 4px; padding: 4px; margin: 0 0 14px; border-radius: 14px; background: var(--soft); }
+.sport-seg a { flex: 1; padding: 8px; border-radius: 11px; text-align: center; text-decoration: none; color: var(--muted); font-weight: 650; }
+.sport-seg a.on { background: var(--surface); color: var(--text, inherit); }
+
+/* ═════ 폰 앱의 가계부 (12/8 후기: 너무 길고 글자가 작음) ═════
+   달은 ‹ 12월 › 한 줄, 표는 제목과 합계만 보이게 접어 두고 누르면 펼침. 글자도 크게. 종합표·메일·저장은 맥에서만 */
+html.in-app body.money-page .page-head, html.in-app body.money-page .mac-only, html.in-app body.money-page .summary,
+html.in-app body.money-page .cur-head { display: none; }
+html.in-app body.money-page .month-step { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; margin: 6px 0 10px; text-align: center; }
+html.in-app body.money-page .month-step b { font-size: 1.35rem; }
+html.in-app body.money-page .month-step small { margin-left: 6px; color: var(--muted); font-size: .85rem; }
+html.in-app body.money-page .month-step button { height: 44px; border: 0; background: none; color: var(--text); font: inherit; font-size: 1.7rem; line-height: 1; }
+html.in-app body.money-page .month-step button:disabled { opacity: .25; }
+html.in-app body.money-page .cur-toggle button { padding: 11px 0; font-size: 1rem; }
+html.in-app body.money-page .cur { border-left: 0; padding-left: 0; }
+html.in-app body.money-page .cur > section.card { margin-bottom: 10px; }
+html.in-app body.money-page .fold > .card-head { display: grid; grid-template-columns: 1fr auto 14px; align-items: center; gap: 10px; margin: 0; min-height: 34px; cursor: pointer; }
+html.in-app body.money-page .fold > .card-head h2 { font-size: 1.15rem; font-weight: 700; }
+html.in-app body.money-page .fold > .card-head .sum { font-size: 1.15rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+html.in-app body.money-page .fold > .card-head::after { content: '›'; transform: rotate(90deg); color: var(--muted); font-size: 1.3rem; text-align: center; }
+html.in-app body.money-page .fold.open > .card-head::after { transform: rotate(-90deg); }
+html.in-app body.money-page .fold > .card-head .muted { display: none; }
+html.in-app body.money-page .fold > .card-head .add-row { display: none; }
+html.in-app body.money-page .fold.open > .card-head .add-row { display: inline-flex; grid-column: 1 / -1; grid-row: 2; justify-self: start; }
+html.in-app body.money-page .fold.open > .card-head { margin-bottom: 10px; }
+html.in-app body.money-page .fold:not(.open) > :not(.card-head) { display: none; }
+html.in-app body.money-page .sheet td, html.in-app body.money-page .sheet input.lbl, html.in-app body.money-page .sheet input.amt { font-size: 1rem; }
+html.in-app body.money-page .sheet input.amt { width: 122px; min-width: 122px; max-width: 122px; padding: 8px; }
+html.in-app body.money-page .sheet tr.multi input.amt { width: 100%; min-width: 0; max-width: none; }
+html.in-app body.money-page .sheet td.cat { font-size: .9rem; }
+html.in-app body.money-page .sheet td.num:not(:has(input)) { font-size: .92rem; }
+html.in-app body.money-page .sheet tr.multi td.num:has(input)::before { font-size: .8rem; }
+html.in-app body.money-page .sheet td.slim { display: none; }
+html.in-app body.money-page .sheet tr { padding: 8px 12px; }
+html.in-app body.money-page .sheet tr.is-good, html.in-app body.money-page .sheet tr.is-bad { background: rgba(255,255,255,.04) !important; }
+html.in-app body.money-page .sheet td.cat .cat-sum { margin-left: 8px; color: var(--text); font-variant-numeric: tabular-nums; }
+/* 자동 칸(용돈·저축)과 모인돈은 같은 줄 오른쪽에 글자만 */
+html.in-app body.money-page .sheet tbody td.num:not(:has(input)):not(.slim) { order: 4; flex: 1 1 100%; padding: 2px 0 !important; background: none !important; font-weight: 600; }
+html.in-app body.money-page .sheet tbody td.num:not(:has(input)):not(.slim):has(.muted) { order: 2; flex: 0 0 auto; font-size: 1rem; }
+html.in-app body.money-page .sheet tbody td.num:has(.muted)::before { content: none !important; }

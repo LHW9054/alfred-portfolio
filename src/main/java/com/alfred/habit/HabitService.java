@@ -1,0 +1,141 @@
+package com.alfred.habit;
+
+import com.alfred.common.Today;
+import com.alfred.money.WalletService;
+import com.alfred.sync.Rows;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import org.springframework.stereotype.Service;
+
+/**
+ * 하루 4가지: 금연 · 금주 · 절약 · 주짓수 (12/8: 수면·공부는 기록 안 하기로 해서 뺌. 예전 기록은 DB 에 그대로)
+ *  금연·금주 : 기본은 성공(켜짐). 그날 '했어요(실패)'라고 적으면 꺼진다
+ *  절약  : 그날 쓴 돈이 하루 예산 이하 (WalletService)
+ *  주짓수 : 그날 기록이 있으면
+ */
+@Service
+public class HabitService {
+    public static final String[][] ITEMS = {{"smoke", "금연", "🚭"}, {"drink", "금주", "🍺"},
+            {"saving", "절약", "💰"}, {"bjj", "주짓수", "🥋"}};
+
+    private final Rows rows;
+    private final WalletService wallet;
+
+    public HabitService(Rows rows, WalletService wallet) {
+        this.rows = rows;
+        this.wallet = wallet;
+    }
+
+    public Map<String, Object> setting() {
+        return rows.one("SELECT * FROM habit_setting WHERE id = 'me' AND deleted = 0")
+                .orElse(new LinkedHashMap<>(Map.of("id", "me", "wake_target", "07:00", "bed_target", "00:00", "sleep_hours", 7.0)));
+    }
+
+    static Boolean bool(Object o) {
+        if (o == null) return null;
+        return o instanceof Boolean b ? b : ((Number) o).intValue() != 0;
+    }
+
+    /** 금주: 사회생활로 마실 수밖에 없는 날이 있어서 한 주(월~일)에 이만큼은 '지켰음'으로 본다 (테스트 후기 11/28) */
+    public static final int DRINK_PER_WEEK = 1;
+
+    /** 그 주 월요일부터 d 까지 술 마신 날 수 */
+    static int drinkCount(LocalDate d, Map<String, Map<String, Object>> days) {
+        LocalDate mon = d.minusDays(d.getDayOfWeek().getValue() - 1);
+        int n = 0;
+        for (LocalDate x = mon; !x.isAfter(d); x = x.plusDays(1)) {
+            Map<String, Object> r = days.get(x.toString());
+            if (r != null && Boolean.FALSE.equals(bool(r.get("no_drink")))) n++;
+        }
+        return n;
+    }
+
+    /** 마지막으로 술 마신 날 (오늘까지) */
+    static String lastDrink(Map<String, Map<String, Object>> days, LocalDate today) {
+        String last = null;
+        for (var e : days.entrySet())
+            if (!LocalDate.parse(e.getKey()).isAfter(today) && Boolean.FALSE.equals(bool(e.getValue().get("no_drink")))) last = e.getKey();
+        return last;
+    }
+
+    /** 금연/금주 며칠째: 시작일 이후 마지막으로 '했다'고 적은 다음 날부터 오늘까지 */
+    static Long streak(Object startObj, String field, Map<String, Map<String, Object>> days, LocalDate today) {
+        if (startObj == null) return null;
+        LocalDate start = LocalDate.parse((String) startObj);
+        LocalDate from = start;
+        for (var e : days.entrySet()) {
+            LocalDate d = LocalDate.parse(e.getKey());
+            if (!d.isBefore(start) && !d.isAfter(today) && Boolean.FALSE.equals(bool(e.getValue().get(field)))) from = d.plusDays(1);
+        }
+        return from.isAfter(today) ? 0 : ChronoUnit.DAYS.between(from, today) + 1;
+    }
+
+    public Map<String, Object> range(LocalDate from, LocalDate to) {
+        LocalDate today = Today.date();
+        Map<String, Object> st = setting();
+
+        Map<String, Map<String, Object>> all = new TreeMap<>();
+        for (Map<String, Object> r : rows.list("SELECT * FROM habit_day WHERE deleted = 0 ORDER BY day")) all.put((String) r.get("day"), r);
+        Set<String> bjjDays = new HashSet<>();
+        for (Map<String, Object> r : rows.list("SELECT DISTINCT session_date d FROM bjj_session WHERE deleted = 0")) bjjDays.add((String) r.get("d"));
+        Map<LocalDate, Map<String, Object>> saving = wallet.savingRange(from, to);
+
+        List<Map<String, Object>> days = new ArrayList<>();
+        for (LocalDate d = from; !d.isAfter(to); d = d.plusDays(1)) {
+            String k = d.toString();
+            Map<String, Object> rec = all.get(k);
+            Map<String, Object> sv = saving.get(d);
+            Map<String, Object> items = new LinkedHashMap<>();
+            // 금연·금주: 실패라고 적지 않았으면 성공 (오늘까지만)
+            boolean past = !d.isAfter(today);
+            Boolean ns = rec == null ? null : bool(rec.get("no_smoke")), nd = rec == null ? null : bool(rec.get("no_drink"));
+            items.put("smoke", ns != null ? ns : past ? Boolean.TRUE : null);
+            // 금주: 마셨어도 그 주 DRINK_PER_WEEK 번까지는 지킨 것으로
+            items.put("drink", nd != null ? Boolean.valueOf(nd || drinkCount(d, all) <= DRINK_PER_WEEK) : past ? Boolean.TRUE : null);
+            items.put("saving", sv == null ? null : (Boolean) sv.get("ok"));
+            items.put("bjj", bjjDays.contains(k));
+            int score = (int) items.values().stream().filter(Boolean.TRUE::equals).count();
+            Map<String, Object> o = new LinkedHashMap<>();
+            o.put("day", k);
+            o.put("items", items);
+            o.put("score", score);
+            o.put("label", score == ITEMS.length ? "🏆 퍼펙트" : score >= 2 ? "👍 잘했어요" : score > 0 ? "🌱 조금 더" : "");
+            o.put("record", rec);
+            o.put("saving", sv);
+            days.add(o);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("today", today.toString());
+        out.put("setting", st);
+        out.put("items", Arrays.stream(ITEMS).map(i -> Map.of("key", i[0], "name", i[1], "icon", i[2])).toList());
+        out.put("days", days);
+        out.put("smokeDays", streak(st.get("smoke_start"), "no_smoke", all, today));
+        out.put("drinkDays", streak(st.get("drink_start"), "no_drink", all, today));
+        out.put("drinkWeek", drinkCount(today, all));
+        out.put("drinkLimit", DRINK_PER_WEEK);
+        out.put("lastDrink", lastDrink(all, today));
+        return out;
+    }
+
+    /** 홈·앱·위젯용 오늘 요약 */
+    public Map<String, Object> today() {
+        LocalDate t = Today.date();
+        Map<String, Object> r = range(t, t);
+        Map<String, Object> day = ((List<Map<String, Object>>) r.get("days")).get(0);
+        Map<String, Object> out = new LinkedHashMap<>(day);
+        out.put("smokeDays", r.get("smokeDays"));
+        out.put("drinkDays", r.get("drinkDays"));
+        out.put("drinkWeek", r.get("drinkWeek"));
+        out.put("drinkLimit", r.get("drinkLimit"));
+        out.put("lastDrink", r.get("lastDrink"));
+        out.put("drank", day.get("record") != null && Boolean.FALSE.equals(bool(((Map<String, Object>) day.get("record")).get("no_drink"))));
+        Map<String, Object> st = (Map<String, Object>) r.get("setting");
+        out.put("wakeTarget", st.get("wake_target"));
+        out.put("bedTarget", st.get("bed_target"));
+        out.put("sleepHours", st.get("sleep_hours"));
+        out.put("smokeStart", st.get("smoke_start"));
+        out.put("drinkStart", st.get("drink_start"));
+        return out;
+    }
+}

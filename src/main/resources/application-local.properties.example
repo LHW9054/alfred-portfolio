@@ -1,0 +1,9 @@
+# application-local.properties 로 복사한 뒤 값을 채우세요
+# DB 는 Alfred 전용 계정 (./scripts/setup-db.sh 가 만들어 채움, alfred_db 만 읽고 쓸 수 있음)
+spring.datasource.username=
+spring.datasource.password=
+
+# 메일 보내기 (선택): Gmail 앱 비밀번호 (Google 계정 → 보안 → 2단계 인증 → 앱 비밀번호)
+alfred.mail.to=
+spring.mail.username=
+spring.mail.password=

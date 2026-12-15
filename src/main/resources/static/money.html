@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>가계부 · Alfred</title>
+  <link rel="stylesheet" href="/css/app.css?v=1215a">
+</head>
+<body>
+  <main class="container">
+    <section class="page-head"><div><h1>💴 가계부</h1></div></section>
+    <div id="top"></div>
+    <div class="row-between mac-only" style="margin:18px 2px 8px">
+      <h2 class="sec-title" id="ledger-title" style="font-size:.95rem;margin:0">월별 가계부</h2>
+      <div class="row-actions">
+        <select id="year" style="width:auto"></select>
+        <button class="btn small ghost" id="check" hidden>🔎 데이터 점검</button>
+        <button class="btn small ghost" id="save-folder" hidden>📁 가계부 폴더에 저장</button>
+        <button class="btn small ghost" id="mail" aria-label="메일로 보내기" hidden>✉️</button>
+      </div>
+    </div>
+    <div class="chips" id="tabs"></div>
+    <div id="view"></div>
+  </main>
+  <script src="/js/i18n-ja.js?v=1215a"></script>
+  <script src="/js/i18n.js?v=1215a"></script>
+  <script src="/js/api.js?v=1215a"></script>
+  <script src="/js/money-top.js?v=1215a"></script>
+  <script src="/js/money.js?v=1215a"></script>
+</body>
+</html>

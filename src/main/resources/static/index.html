@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f2ec">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Alfred">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>Alfred</title>
+  <link rel="stylesheet" href="/css/app.css?v=1215a">
+</head>
+<body>
+  <main class="container home">
+    <section class="day-card" id="day"></section>
+    <div class="habit6" id="habits"></div>
+    <div class="grid2">
+      <a class="card tile" href="/wallet.html" id="wallet"></a>
+      <a class="card tile" href="/money.html" id="money"></a>
+    </div>
+  </main>
+
+  <dialog id="dlg-dday">
+    <form id="dday-form" class="inline">
+      <h3 style="margin:0 0 6px">D-day 추가</h3>
+      <label class="field">제목<input name="title" required maxlength="100" placeholder="예: JLPT N2"></label>
+      <label class="field">날짜<input type="date" name="target_date" required></label>
+      <label class="field">반복<select name="repeat_type">
+        <option value="NONE">없음</option><option value="YEARLY">매년</option><option value="MONTHLY">매월 (같은 날짜)</option>
+        <option value="PAY15">월급날 (15일, 주말이면 가까운 평일)</option></select></label>
+      <label class="check"><input type="checkbox" name="pinned"> 강조</label>
+      <div class="row-actions"><button type="button" class="btn ghost" id="dday-cancel">취소</button><button class="btn">저장</button></div>
+    </form>
+  </dialog>
+
+  <script src="/js/i18n-ja.js?v=1215a"></script>
+
+  <script src="/js/i18n.js?v=1215a"></script>
+
+  <script src="/js/api.js?v=1215a"></script>
+  <script src="/js/home.js?v=1215a"></script>
+</body>
+</html>

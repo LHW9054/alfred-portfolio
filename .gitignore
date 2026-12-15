@@ -1,0 +1,57 @@
+target/
+.idea/
+*.iml
+.DS_Store
+local.properties
+logs/
+alfred.pid
+
+# ===== 보안 / 로컬 전용 (추가) =====
+application-local.properties
+local.properties
+db.properties
+secret.properties
+*.pem
+*.key
+.env
+Wallet_*/
+
+# ===== 빌드 / IDE / OS =====
+target/
+build/
+bin/
+out/
+.gradle/
+.metadata/
+.settings/
+.idea/
+*.iml
+*.class
+logs/
+*.log
+*.pid
+.DS_Store
+*.zip
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+!.mvn/wrapper/maven-wrapper.jar
+libs/
+
+# ===== 개인 데이터 (저장소에 올리지 않음) =====
+local-data/
+backups/
+
+# 개인 자료 (Numbers 원본·명세·백업) — 저장소에 올리지 않음
+자료/
+
+# 데모 (자동 생성 · 비밀)
+demo/demo.env
+demo/demo.pid
+demo/app.jar
+demo/logs/
+demo/local-data/
+demo/가계부/
+demo/몸관리/
+demo/ios/gen/
+demo/ios/build/
+demo/ios/*.xcodeproj/
