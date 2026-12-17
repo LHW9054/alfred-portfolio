@@ -1,9 +1,10 @@
 // Alfred 서비스 워커: 화면 파일을 폰에 저장해 두어 맥이 꺼져 있어도 앱이 열리게 한다.
 // - 화면(html/css/js): 네트워크 먼저, 실패하면 저장본
 // - /api/ GET: 네트워크 먼저, 실패하면 마지막 응답 (저장(POST)은 페이지가 IndexedDB 에 쌓았다가 보냄)
-const CACHE = 'alfred-v23';
-const SHELL = ['/', '/index.html', '/money.html', '/bjj.html', '/body.html', '/today.html', '/wallet.html', '/guide.html',
+const CACHE = 'alfred-v25';
+const SHELL = ['/', '/index.html', '/money.html', '/bjj.html', '/body.html', '/today.html', '/wallet.html', '/guide.html', '/study.html', '/schedule.html', '/insights.html', '/quotes.html', '/db.html', '/more.html',
   '/setup.html', '/css/app.css', '/js/api.js', '/js/money-top.js', '/js/setup.js', '/js/home.js', '/js/money.js', '/js/bjj.js', '/js/body.js', '/js/today.js', '/js/wallet.js',
+  '/js/i18n.js', '/js/i18n-ja.js', '/js/study.js', '/js/schedule.js', '/js/insights.js', '/js/quotes.js', '/js/db.js', '/js/more.js', '/js/guide.js',
   '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -5,7 +5,9 @@
 
 const NAV = [
   ['/', '🏠', '홈'], ['/today.html', '✅', '오늘'], ['/wallet.html', '💳', '지갑'], ['/money.html', '💴', '가계부'], ['/bjj.html', '🥋', '운동'],
+  ['/study.html', '📚', '공부'], ['/schedule.html', '🗓', '일정'], ['/insights.html', '📊', '분석'], ['/more.html', '⋯', '더보기'],
 ];
+const TABS = ['/', '/today.html', '/wallet.html', '/bjj.html', '/more.html'];   // 폰 너비에서는 다섯 개만, 나머지는 더보기 안에
 const SETUP_LINK = ['/setup.html', '⚙️', '초기 설정'];   // 폰 앱 설정에서는 뺌 (12/8): 맥 화면 위쪽 메뉴에서만
 const GUIDE_LINK = ['/guide.html', '📖', '설명서'];   // 12/13 사용 설명서: 맥 화면 위쪽 메뉴에서만
 
@@ -37,16 +39,91 @@ function renderShell() {
   if (/AlfredMac/.test(navigator.userAgent)) document.documentElement.classList.add('in-mac');
   const path = location.pathname === '/index.html' ? '/' : location.pathname;
   const on = (href) => (href === path || (href === '/bjj.html' && path === '/body.html') ? 'active' : '');   // 몸무게도 운동 안에
-  const links = [...NAV, SETUP_LINK, GUIDE_LINK].map(([href, i, t]) => `<a href="${href}" class="${on(href)}">${t}</a>`).join('');
-  const tabs = NAV.map(([href, i, t]) => `<a href="${href}" class="${on(href)}"><span class="i">${i}</span>${t}</a>`).join('');
+  const links = NAV.map(([href, i, t]) => `<a href="${href}" class="${on(href)}">${t}</a>`).join('');
+  const tabs = NAV.filter(([h]) => TABS.includes(h)).map(([href, i, t]) => `<a href="${href}" class="${on(href)}"><span class="i">${i}</span>${t}</a>`).join('');
   document.body.insertAdjacentHTML('afterbegin',
     `<header class="topbar"><a class="logo" href="/"><span class="al">AL</span> Alfred</a><nav class="topnav">${links}</nav>
+      <span class="top-tools"><button id="cmdk" title="⌘K" aria-label="검색">🔍</button><button id="lang" aria-label="언어">${window.ALFRED_JA_ON ? '한' : '日'}</button><button id="theme" aria-label="밝기">${document.documentElement.dataset.theme === 'light' ? '🌙' : '☀️'}</button></span>
      <button class="sync-badge" id="sync-badge" aria-label="맥에 보내기"></button></header>`);
   document.body.insertAdjacentHTML('beforeend', `<nav class="tabbar">${tabs}</nav><div id="toast" class="toast" hidden></div>`);
   document.getElementById('sync-badge').onclick = () => sync.flush(true);
+  document.getElementById('cmdk').onclick = () => palette.open();
+  document.getElementById('lang').onclick = () => { localStorage.setItem('alfred-lang', window.ALFRED_JA_ON ? 'ko' : 'ja'); location.reload(); };
+  document.getElementById('theme').onclick = (e) => {
+    const light = document.documentElement.dataset.theme !== 'light';
+    if (light) document.documentElement.dataset.theme = 'light'; else delete document.documentElement.dataset.theme;
+    localStorage.setItem('alfred-theme', light ? 'light' : 'dark');
+    e.currentTarget.textContent = light ? '🌙' : '☀️';
+  };
   // 운동: 주짓수 | 몸무게 (아이폰 앱은 자기 버튼이 있음)
   if (!IN_APP && ['/bjj.html', '/body.html'].includes(path)) document.querySelector('main').insertAdjacentHTML('afterbegin',
     `<nav class="sport-seg">${[['/bjj.html', '🥋 주짓수'], ['/body.html', '⚖️ 몸무게']].map(([h, n]) => `<a href="${h}" class="${h === path ? 'on' : ''}">${n}</a>`).join('')}</nav>`);
+}
+
+// ───────── ⌘K 통합 검색: 화면 이동 + 기록 전체에서 찾기 ─────────
+const palette = {
+  rows: [], at: 0, timer: null,
+  pages: () => [...NAV, ['/body.html', '⚖️', '몸무게'], ['/quotes.html', '💬', '나의 문장'], ['/db.html', '🗄', 'DB 보기'], SETUP_LINK, GUIDE_LINK].map(([page, icon, title]) => ({ page, icon, title, kind: '화면' })),
+  open() {
+    let d = document.getElementById('palette');
+    if (!d) {
+      document.body.insertAdjacentHTML('beforeend', `<dialog id="palette" class="palette"><input type="search" placeholder="화면 이름이나 기록을 찾아보세요" aria-label="검색"><div class="plist"></div></dialog>`);
+      d = document.getElementById('palette');
+      const inp = d.querySelector('input');
+      inp.oninput = () => { clearTimeout(palette.timer); palette.timer = setTimeout(() => palette.find(inp.value), 150); };
+      inp.onkeydown = (e) => {
+        if (e.isComposing) return;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palette.at = Math.max(0, Math.min(palette.rows.length - 1, palette.at + (e.key === 'ArrowDown' ? 1 : -1))); palette.draw(); }
+        if (e.key === 'Enter' && palette.rows[palette.at]) location.href = palette.rows[palette.at].page;
+      };
+      d.onclick = (e) => { if (e.target === d) d.close(); };
+    }
+    d.querySelector('input').value = '';
+    d.showModal();
+    palette.find('');
+  },
+  async find(q) {
+    const w = q.trim().toLowerCase(), name = (p) => (window.tr ? tr(p.title) : p.title) + p.title;
+    const pages = palette.pages().filter((p) => !w || name(p).toLowerCase().includes(w));
+    let found = [];
+    if (w) try { found = await (await fetch('/api/search?q=' + encodeURIComponent(q))).json(); } catch (_) { /* 오프라인이면 화면 이름만 */ }
+    palette.rows = [...pages, ...found];
+    palette.at = 0;
+    palette.draw();
+  },
+  draw() {
+    const box = document.querySelector('#palette .plist');
+    box.innerHTML = palette.rows.length ? palette.rows.map((x, i) => `<a href="${x.page}" class="${i === palette.at ? 'on' : ''}"><span class="k">${x.icon || ''} ${esc(x.kind)}</span><b>${esc(x.title)}</b><small>${esc([x.day && x.day.slice(0, 10), x.sub].filter(Boolean).join(' · '))}</small></a>`).join('') : '<p class="empty">찾은 기록이 없어요</p>';
+    box.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  },
+};
+addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette.open(); } });
+
+/** 숫자가 0에서 올라가는 효과 (움직임을 줄이라고 설정한 기기에서는 바로 보여 줌) */
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(root = document) {
+  root.querySelectorAll('[data-count]').forEach((el) => {
+    const to = Number(el.dataset.count), f = fmt[el.dataset.fmt] || ((n) => Math.round(n).toLocaleString('ja-JP'));
+    if (calm || document.hidden) return (el.textContent = f(to));
+    const t0 = performance.now();
+    const step = (t) => { const p = Math.min(1, (t - t0) / 700); el.textContent = f(to * (1 - (1 - p) ** 3)); if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+
+/** 하루 6가지를 다 지킨 날: 색종이 */
+function confetti() {
+  if (calm) return;
+  const c = Object.assign(document.createElement('canvas'), { className: 'confetti', width: innerWidth, height: innerHeight });
+  document.body.append(c);
+  const g = c.getContext('2d'), colors = ['#8ca3cf', '#5cc497', '#e6b04f', '#f07f86', '#c9a7eb'];
+  const ps = Array.from({ length: 140 }, (_, i) => ({ x: innerWidth / 2, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 13 - 3, r: 4 + Math.random() * 5, a: Math.random() * 6, c: colors[i % 5] }));
+  let n = 0;
+  (function tick() {
+    g.clearRect(0, 0, c.width, c.height);
+    for (const p of ps) { p.x += p.vx; p.y += p.vy; p.vy += 0.32; p.a += 0.15; g.save(); g.translate(p.x, p.y); g.rotate(p.a); g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 0.6); g.restore(); }
+    if (++n < 130) requestAnimationFrame(tick); else c.remove();
+  })();
 }
 
 function toast(msg, ms = 2600) {

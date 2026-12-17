@@ -1,13 +1,14 @@
-const CLASS = { GI: '기', NOGI: '노기', OPEN_MAT: '오픈매트', PRIVATE: '개인레슨' };
+const CLASS = { GI: window.ALFRED_JA_ON ? 'ギ' : '기', NOGI: '노기', OPEN_MAT: '오픈매트', PRIVATE: '개인레슨' };
 const BELTS = ['흰띠', '파란띠', '보라띠', '갈색띠', '검은띠'];
 let D = null;
 let sessMonth = null;        // 수련 기록은 달마다 (12/1 후기: 다음 달이면 다음 달 것만)
 
+let DRILL = null;  // 이번 주 드릴 추천 (기록에서 덜 한 주제)
 let BODY = null;   // 현재 몸무게 (파랑띠 진행 표시용)
 
 async function load() {
   const bodyP = api.get('/api/body').catch(() => null);
-  D = await api.get('/api/bjj');
+  [D, DRILL] = await Promise.all([api.get('/api/bjj'), api.get('/api/bjj/drills').catch(() => null)]);
   BODY = await bodyP;
   D.sessions = (await sync.merge('bjj_session', D.sessions)).sort((a, b) => (b.session_date || '').localeCompare(a.session_date || ''));
   D.competitions = (await sync.merge('bjj_competition', D.competitions)).sort((a, b) => (a.comp_date || '').localeCompare(b.comp_date || ''));
@@ -53,9 +54,14 @@ function render() {
     </section>
   </div>
 
+  ${DRILL ? `<section class="card"><div class="card-head"><h2>💡 이번 주 드릴 추천</h2><span class="muted">최근 ${DRILL.days}일 기록에서 덜 한 주제</span></div>
+    <p style="margin:0 0 10px"><b>${esc(DRILL.focus)}</b></p><div class="grid3">${DRILL.drills.map((x) => `<div class="drill"><span class="reps">${esc(x.reps)}</span><b>${esc(x.name)}</b><div class="sub muted">${esc(x.why)}</div><div style="margin-top:4px;font-size:.88rem">${esc(x.how)}</div></div>`).join('')}</div>
+    <p class="note">${esc(DRILL.note)}</p></section>` : ''}
+
   <section class="card">
     <div class="card-head"><h2>수련 기록</h2>
       <div class="row-actions">
+        <a class="btn small ghost" href="/api/bjj/report.docx?lang=${window.ALFRED_JA_ON ? 'ja' : 'ko'}" download>📄 요약 문서</a>
         ${ON_MAC ? `<button class="btn small ghost" id="body-save">📁 몸관리 폴더에 저장</button>
         <button class="btn small ghost" id="body-mail" aria-label="메일로 보내기">✉️</button>` : ''}
       </div></div>

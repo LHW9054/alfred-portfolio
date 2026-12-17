@@ -1,7 +1,7 @@
-// 사용 설명서 (12/13): guide/*.md 를 읽어 보여 줌. 맥 웹·맥 앱 위쪽 메뉴에서 (12/13 후기: 폰이 아니라 맥에)
+// 사용 설명서: guide/{ja|ko}-*.md 를 읽어 보여 줌 (고른 언어에 맞춰)
 const GUIDES = window.ALFRED_JA_ON
-  ? [['ja-intro', 'Alfredとは'], ['ja-howto', '使い方'], ['ja-tech', '技術構成']]   // 일본어 포트폴리오 데모 (12/15)
-  : [['alone', '혼자 쓰기'], ['free', '무료 주의점'], ['ledger', '가계부 활용법'], ['change', '폰·맥 바꾸기']];
+  ? [['ja-intro', 'Alfredとは'], ['ja-howto', '使い方'], ['ja-tech', '技術構成']]
+  : [['ko-intro', 'Alfred란'], ['ko-howto', '쓰는 법'], ['ko-tech', '기술 구성']];
 
 /** 아주 작은 마크다운 → HTML (제목 · 표 · 목록 · 인용 · 코드 · 굵게 · 링크만) */
 function md(src) {
@@ -46,12 +46,12 @@ function md(src) {
 }
 
 async function show() {
-  const id = (location.hash.slice(1) || 'alone');
+  const id = (location.hash.slice(1) || GUIDES[0][0]);
   const g = GUIDES.find((x) => x[0] === id) || GUIDES[0];
   document.getElementById('tabs').innerHTML = GUIDES.map(([k, t]) => `<a href="#${k}" class="${k === g[0] ? 'on' : ''}">${t}</a>`).join('');
   const doc = document.getElementById('doc');
   try {
-    const r = await fetch(`/guide/${g[0]}.md?v=1215a`);
+    const r = await fetch(`/guide/${g[0]}.md?v=1217q`);
     if (!r.ok) throw new Error(r.status);
     doc.innerHTML = md(await r.text());
   } catch (e) { doc.innerHTML = '<p class="empty">설명서를 못 열었어요. 앱을 다시 열어 주세요.</p>'; }

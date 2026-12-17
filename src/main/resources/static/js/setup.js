@@ -4,7 +4,7 @@ const SU = {};
 
 async function load() {
   const get = async (u) => { try { return await api.get(u); } catch (_) { return null; } };
-  [SU.body, SU.habit, SU.bjj] = await Promise.all([get('/api/body'), get('/api/habits/today'), get('/api/bjj')]);
+  [SU.body, SU.habit, SU.bjj, SU.study] = await Promise.all([get('/api/body'), get('/api/habits/today'), get('/api/bjj'), get('/api/study')]);
   render();
 }
 
@@ -20,8 +20,11 @@ function render() {
       <label class="field">언제까지<input type="date" name="target_date" value="${g ? esc(g.target_date) : ''}"></label>
     </div><div class="row-actions"><button class="btn">저장</button></div></form></section>
 
-  <section class="card"><div class="card-head"><h2>🚭 금연 · 🍺 금주</h2></div>
+  <section class="card"><div class="card-head"><h2>😴 수면 · 🚭 금연 · 🍺 금주</h2></div>
     <form id="habit-form" class="inline"><div class="fields">
+      <label class="field">일어날 시간<input type="time" name="wake_target" value="${esc(h.wakeTarget || '07:00')}" required></label>
+      <label class="field">잘 시간<input type="time" name="bed_target" value="${esc(h.bedTarget || '00:00')}" required></label>
+      <label class="field">목표 수면(시간)<input type="number" name="sleep_hours" step="0.5" min="3" max="12" value="${h.sleepGoal ?? 7}" required></label>
       <label class="field">금연 시작일<input type="date" name="smoke_start" value="${esc(h.smokeStart || '')}"></label>
       <label class="field">금주 시작일<input type="date" name="drink_start" value="${esc(h.drinkStart || '')}"></label>
     </div><div class="row-actions"><button class="btn">저장</button></div></form></section>
@@ -33,6 +36,9 @@ function render() {
       <label class="field">시작일<input type="date" name="started_on" value="${esc(p.started_on || '')}" required></label>
       <label class="field">마지막 그랄/띠<input type="date" name="last_stripe_on" value="${esc(p.last_stripe_on || '')}"></label>
     </div><div class="row-actions"><button class="btn">저장</button></div></form></section>
+
+  <section class="card"><div class="card-head"><h2>📚 공부 과목</h2><a class="btn small ghost" href="/study.html">추가는 공부 화면에서 ›</a></div>
+    <ul class="list">${(SU.study?.subjects || []).map((s) => `<li><div class="main"><div class="title"><i style="color:${esc(s.color)}">●</i> ${esc(s.name)} ${s.active ? '' : '<span class="muted">쉬는 중</span>'}</div></div><button class="btn small ghost" data-sub="${esc(s.id)}">${s.active ? '쉬기' : '다시'}</button></li>`).join('') || '<li class="empty">기록이 없어요</li>'}</ul></section>
 
   <section class="card"><div class="card-head"><h2>💴 가계부</h2></div>
     <a class="btn ghost" href="/money.html?setup=1" style="display:inline-block;text-decoration:none">목표 · 이월값 ›</a></section>`;
@@ -50,11 +56,15 @@ function bind() {
   document.getElementById('habit-form').onsubmit = async (e) => {
     e.preventDefault();
     const d = formData(e.target);
-    // 수면 칸은 안 쓰지만 DB 에 있는 값은 그대로 둠
-    await sync.save('habit_setting', 'me', { wake_target: SU.habit?.wakeTarget || '07:00', bed_target: SU.habit?.bedTarget || '00:00', sleep_hours: SU.habit?.sleepHours ?? 7,
+    await sync.save('habit_setting', 'me', { wake_target: d.wake_target, bed_target: d.bed_target, sleep_hours: Number(d.sleep_hours),
       smoke_start: d.smoke_start, drink_start: d.drink_start });
     toast('저장했어요');
   };
+  document.querySelectorAll('[data-sub]').forEach((b) => (b.onclick = async () => {
+    const { id, name, color, goal_min, sort, active, memo } = SU.study.subjects.find((x) => x.id === b.dataset.sub);
+    await sync.save('study_subject', id, { name, color, goal_min, sort, active: !active, memo });
+    load();
+  }));
   document.getElementById('bjj-form').onsubmit = async (e) => {
     e.preventDefault();
     const f = formData(e.target);
