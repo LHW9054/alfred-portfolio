@@ -76,6 +76,9 @@ public final class SyncRegistry {
                 "repeat_type", Type.STR, "pinned", Type.BOOL, "memo", Type.STR);
     }
 
+    /** DB 보기 · 검색에서 쓸 수 있는 표 이름들 */
+    public static java.util.Set<String> kinds() { return java.util.Collections.unmodifiableSet(TABLES.keySet()); }
+
     public static Table get(String kind) { return TABLES.get(kind); }
 
     private SyncRegistry() {}

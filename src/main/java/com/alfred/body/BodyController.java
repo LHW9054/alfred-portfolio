@@ -64,7 +64,7 @@ public class BodyController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("today", today.toString());
         out.put("weights", weights);
-        // 12/14 후기: 식단은 안 적기로 (body_meal 표·지난 기록은 그대로 두고 화면·도전표에서만 뺌)
+        out.put("meals", rows.list("SELECT * FROM body_meal WHERE deleted = 0 ORDER BY meal_date DESC LIMIT 400"));
         out.put("goal", goal.orElse(null));
         out.put("height", height);
         out.put("birth", rows.one("SELECT birth_date FROM body_profile WHERE id = 'me' AND deleted = 0").map(p -> p.get("birth_date")).orElse(null));

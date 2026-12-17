@@ -19,9 +19,14 @@ public class HomeController {
     private final com.alfred.body.BodyController body;
     private final com.alfred.habit.HabitService habits;
     private final com.alfred.money.WalletService wallet;
+    private final com.alfred.study.StudyController study;
+    private final com.alfred.note.QuoteController quotes;
 
     public HomeController(ScheduleService schedule, MoneyService money, BjjService bjj, com.alfred.body.BodyController body,
-                          com.alfred.habit.HabitService habits, com.alfred.money.WalletService wallet) {
+                          com.alfred.habit.HabitService habits, com.alfred.money.WalletService wallet,
+                          com.alfred.study.StudyController study, com.alfred.note.QuoteController quotes) {
+        this.study = study;
+        this.quotes = quotes;
         this.habits = habits;
         this.wallet = wallet;
         this.schedule = schedule;
@@ -50,8 +55,11 @@ public class HomeController {
         bs.remove("monthly");
         out.put("body", bs);
 
-        // 공부는 12/8 에 뺌. 예전 폰·워치 앱은 이 칸이 없으면 홈을 못 읽어서 빈 값만 보냄
-        out.put("study", Map.of("streak", 0, "bestStreak", 0, "todayDone", false));
+        Map<String, Object> st = study.summary(), sv = new LinkedHashMap<>();
+        for (String k : List.of("streak", "bestStreak", "todayDone", "todayMinutes", "monthDays", "monthMinutes")) sv.put(k, st.get(k));
+        out.put("study", sv);
+        out.put("quote", quotes.today());
+        out.put("events", schedule.events(today, today.plusDays(6)));
         out.put("habits", habits.today());
         Map<String, Object> w = wallet.summary();
         Map<String, Object> ws = new LinkedHashMap<>();

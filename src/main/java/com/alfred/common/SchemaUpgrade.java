@@ -40,8 +40,6 @@ public class SchemaUpgrade implements ApplicationRunner {
         widen("money_tx", "id", 60);
         widen("money_bill", "id", 60);
         widen("change_log", "row_id", 60);
-        // 12/9 후기: 주짓수 자세 추천 기능을 뺌 → 저장해 두던 추천 표도 지움 (수련 기록·주 테마는 bjj_session · bjj_week 에 그대로)
-        jdbc.execute("DROP TABLE IF EXISTS bjj_drill_week");
     }
 
     /** 글자 칸을 넓히기만 함 (들어 있는 값은 그대로) */
