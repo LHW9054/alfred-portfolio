@@ -55,7 +55,7 @@ def esc(s):
 
 def main():
     root, dest = Path(sys.argv[1]), Path(sys.argv[2])
-    files = sorted(root.glob("ios/App/*.swift")) + sorted(root.glob("ios/Shared/*.swift"))
+    files = sorted(root.glob("ios/App/*.swift")) + sorted(root.glob("ios/Shared/*.swift")) + sorted(root.glob("ios/Widget/*.swift"))
     entries, missing = {}, []
     for f in files:
         for line in f.read_text().splitlines():
@@ -88,6 +88,10 @@ def main():
             entries.setdefault(ko, ja)
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text("".join(f'"{esc(k)}" = "{esc(v)}";\n' for k, v in entries.items()), encoding="utf-8")
+    # 한국어는 코드의 글 그대로: 빈 번역표만 있으면 앱이 한국어를 고를 수 있음
+    ko_dest = dest.parent.parent / "ko.lproj" / dest.name
+    ko_dest.parent.mkdir(parents=True, exist_ok=True)
+    ko_dest.write_text("", encoding="utf-8")
     print(f"일본어 {len(entries)}줄 → {dest}")
     if missing:
         print(f"번역 없음 {len(missing)}개 (데모 앱에서 한국어로 보임):")

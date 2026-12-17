@@ -8,6 +8,7 @@
 #   ./demo.sh stop     데모 서버 끄기
 #   ./demo.sh reset    데모 데이터를 처음 상태로 (발표 전에)
 #   ./demo.sh iphone   아이폰에 'Alfred Demo' 설치 (케이블 연결 · 잠금 해제)
+#   ./demo.sh simulator  시뮬레이터에 'Alfred Demo' 열기
 #   ./demo.sh status   켜져 있는지
 set -e
 setopt pipefail
@@ -45,7 +46,7 @@ start() {
   if up; then echo "이미 켜져 있어요 → $URL"; return; fi
   [[ -f $DEMO/local-data/ledger-2026.json ]] || python3 "$DEMO/make-data.py" files
   mkdir -p "$DEMO/가계부" "$DEMO/몸관리" "$DEMO/logs"
-  # 개인용 서버가 jar 를 다시 만들어도 데모가 안 깨지게 복사해서 씀
+  # jar 를 다시 만들어도 돌고 있는 데모가 안 깨지게 복사해서 씀
   JAR=$ROOT/target/alfred-0.0.1-SNAPSHOT.jar
   [[ -f $JAR ]] || (cd "$ROOT" && ./mvnw -q -DskipTests package)
   cp "$JAR" "$DEMO/app.jar"
@@ -69,7 +70,9 @@ start() {
 }
 
 stop() {
-  if [[ -f $PIDF ]] && kill -0 $(cat "$PIDF") 2>/dev/null; then kill $(cat "$PIDF"); rm -f "$PIDF"; echo "데모 서버를 껐어요"
+  if [[ -f $PIDF ]] && kill -0 $(cat "$PIDF") 2>/dev/null; then P=$(cat "$PIDF"); kill $P
+    for i in {1..50}; do kill -0 $P 2>/dev/null || break; sleep 0.2; done   # 다 꺼질 때까지 (바로 다시 켜도 안 겹치게)
+    rm -f "$PIDF"; echo "데모 서버를 껐어요"
   else echo "꺼져 있어요"; fi
 }
 
@@ -82,7 +85,8 @@ reset() {
   start
 }
 
-iphone() {
+# 앱 설정·번역표·Xcode 프로젝트 만들기 (iphone · simulator 공통)
+prepare_app() {
   up || start
   KEY=$DEMO/local-data/access-key
   [[ -f $KEY ]] || { echo "데모 접근 열쇠가 없어요 (서버를 한 번 켜면 생김)"; exit 1; }
@@ -93,14 +97,22 @@ iphone() {
   else printf 'ALFRED_SERVER = http:/$()/%s.local:%s\n' "$(scutil --get LocalHostName)" $PORT > "$G/Demo.xcconfig"; fi
   cp "$ROOT/ios/App/Info.plist" "$G/Info.plist"
   plutil -replace CFBundleDisplayName -string "Alfred Demo" "$G/Info.plist"
-  # 데모 앱은 일본어만: 번역표 ja.lproj 를 만들고 앱 언어를 일본어로 고정
+  # 데모 앱은 일본어·한국어: 아이폰 언어를 따라가고, 둘 다 아니면 일본어
   plutil -replace CFBundleDevelopmentRegion -string ja "$G/Info.plist"
-  plutil -replace CFBundleLocalizations -json '["ja"]' "$G/Info.plist"
+  plutil -replace CFBundleLocalizations -json '["ja","ko"]' "$G/Info.plist"
+  cp "$ROOT/ios/Widget/Info.plist" "$G/Widget-Info.plist"
+  plutil -replace CFBundleDevelopmentRegion -string ja "$G/Widget-Info.plist"
+  plutil -replace CFBundleLocalizations -json '["ja","ko"]' "$G/Widget-Info.plist"
+  plutil -replace CFBundleDisplayName -string "Alfred Demo" "$G/Widget-Info.plist"
   plutil -replace NSCameraUsageDescription -string "レシートを撮影して支出を記録します。写真は保存・送信しません。" "$G/Info.plist"
   plutil -replace NSFaceIDUsageDescription -string "アプリのロック解除に使います。" "$G/Info.plist"
   plutil -replace NSLocalNetworkUsageDescription -string "同じWi-FiにあるMac（Alfredサーバー）とデータをやり取りします。" "$G/Info.plist"
   python3 "$DEMO/i18n/make-strings.py" "$ROOT" "$G/l10n/ja.lproj/Localizable.strings" | head -1
   (cd "$DEMO/ios" && xcodegen generate --quiet)
+}
+
+iphone() {
+  prepare_app
   IP=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || echo 127.0.0.1)
   DEV=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && /iPhone/ && /connected|available/ {for(i=1;i<=NF;i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{16}$/) print $i}' | head -1)
   [[ -n $DEV ]] || { echo "❌ 아이폰이 안 보여요. 케이블을 연결하고 잠금을 풀어 주세요."; exit 1; }
@@ -113,9 +125,26 @@ iphone() {
   echo "✅ 'Alfred Demo' 설치 (개인용 Alfred 와 따로, 7일마다 다시 설치)"
 }
 
+# 아이폰이 없어도 볼 수 있게: 켜져 있는 시뮬레이터(없으면 처음 나오는 iPhone)에 설치
+simulator() {
+  prepare_app
+  SIM=$(xcrun simctl list devices booted | grep -oE 'iPhone.*\(([0-9A-F-]{36})\)' | grep -oE '[0-9A-F-]{36}' | head -1)
+  if [[ -z $SIM ]]; then
+    SIM=$(xcrun simctl list devices available | grep iPhone | grep -oE '[0-9A-F-]{36}' | head -1)
+    [[ -n $SIM ]] || { echo "❌ 시뮬레이터가 없어요. Xcode 에서 iOS 시뮬레이터를 받아 주세요."; exit 1; }
+    xcrun simctl boot "$SIM"; open -a Simulator
+  fi
+  echo "빌드 (1~3분)"
+  xcodebuild -project "$DEMO/ios/AlfredDemo.xcodeproj" -scheme AlfredDemo -configuration Debug -derivedDataPath "$DEMO/ios/build" \
+    -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO ALFRED_ONLY="$URL" ALFRED_KEY="$(cat "$KEY")" build | tail -2
+  xcrun simctl install "$SIM" "$DEMO/ios/build/Build/Products/Debug-iphonesimulator/AlfredDemo.app"
+  xcrun simctl launch "$SIM" local.alfred.demo >/dev/null
+  echo "✅ 시뮬레이터에서 'Alfred Demo' 를 열었어요"
+}
+
 status() { up && echo "켜져 있어요 → $URL" || echo "꺼져 있어요"; }
 
 case "${1:-status}" in
-  setup) setup ;; start) start ;; stop) stop ;; reset) reset ;; iphone) iphone ;; status) status ;;
-  *) sed -n 2,11p "$0" ;;
+  setup) setup ;; start) start ;; stop) stop ;; reset) reset ;; iphone) iphone ;; simulator) simulator ;; status) status ;;
+  *) sed -n 2,12p "$0" ;;
 esac

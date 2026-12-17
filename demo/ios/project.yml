@@ -1,6 +1,6 @@
 # 포트폴리오 데모 앱 'Alfred Demo' (12/15). ./demo.sh iphone 이 만들고 설치함
-# 개인용 앱과 같은 코드(alfred/ios/App · ios/Shared)를 쓰고, 앱 ID·이름·서버 포트(8200)·접근 열쇠만 다름 → 폰에 둘이 나란히 설치되고 데이터가 섞이지 않음
-# 워치·위젯은 빼고 아이폰 앱만 (무료 계정 앱 ID 수 아끼기)
+# 본 앱과 같은 코드(ios/App · ios/Shared · ios/Widget)를 쓰고, 앱 ID·이름·서버 포트(8200)·접근 열쇠만 다름 → 폰에 둘이 나란히 설치되고 데이터가 섞이지 않음
+# 아이폰 앱 + 위젯 (워치는 뺌: 무료 계정 앱 ID 수 아끼기)
 name: AlfredDemo
 options:
   bundleIdPrefix: local.alfred
@@ -23,7 +23,7 @@ targets:
       - path: ../../ios/App
         excludes: ["Info.plist"]
       - ../../ios/Shared
-      - path: gen/l10n          # 일본어 번역표 ja.lproj (i18n/make-strings.py 가 만듦)
+      - path: gen/l10n          # 번역표 ja.lproj · ko.lproj (i18n/make-strings.py 가 만듦)
       - path: ../../src/main/resources/static
         type: folder
         buildPhase: resources
@@ -33,3 +33,18 @@ targets:
         INFOPLIST_FILE: gen/Info.plist
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: AlfredDemoWidget
+  AlfredDemoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ../../ios/Widget
+        excludes: ["Info.plist"]
+      - ../../ios/Shared
+      - path: gen/l10n
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.demo.widget
+        INFOPLIST_FILE: gen/Widget-Info.plist
+        TARGETED_DEVICE_FAMILY: "1"

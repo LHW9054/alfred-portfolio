@@ -165,43 +165,93 @@ def changes():
     # 습관: 기상·금연·금주 (가끔 실패)
     out.append(ch("habit_setting", "me", wake_target="07:00", bed_target="23:30", sleep_hours=7.0,
                   smoke_start=d(TODAY - dt.timedelta(days=46)), drink_start=d(TODAY - dt.timedelta(days=12))))
-    for i in range(45, -1, -1):
+    slept = {}
+    for i in range(181, -1, -1):
         x = TODAY - dt.timedelta(days=i)
-        out.append(ch("habit_day", d(x), day=d(x), bed_time=None,
-                      wake_time=f"0{6 + (R.random() < 0.25)}:{R.randrange(0, 59):02d}",
-                      no_smoke=True, no_drink=not (x.weekday() == 4 and R.random() < 0.6), memo=None))
+        late = i and R.random() < 0.28          # 늦게 잔 날은 공부도 덜 하게 (분석 화면에서 차이가 보이도록)
+        slept[x] = not late
+        out.append(ch("habit_day", d(x), day=d(x), bed_time=f"0{R.randrange(0, 2)}:{R.randrange(10, 59):02d}" if late else f"23:{R.randrange(0, 29):02d}",
+                      wake_time=f"07:{R.randrange(20, 59):02d}" if late else f"06:{R.randrange(35, 59):02d}",
+                      no_smoke=i <= 46 or R.random() < 0.8, no_drink=not (i and x.weekday() in (4, 5) and R.random() < 0.45), memo=None))
 
     # 주짓수
     out.append(ch("bjj_profile", "me", belt="흰띠", stripes=3, started_on=d(TODAY - dt.timedelta(days=330)),
                   last_stripe_on=d(TODAY - dt.timedelta(days=70))))
     techs = ["ガードパス", "腕十字", "三角絞め", "スイープ", "バックテイク", "チョーク", "エスケープ"]
     k = 0
-    for i in range(60, -1, -1):
+    notes = ["脇を締めるのを忘れない", "呼吸を止めないこと", "組み手を先に取る", None, None]
+    for i in range(175, -1, -1):
         x = TODAY - dt.timedelta(days=i)
-        if x.weekday() in (1, 3, 5) and R.random() < 0.85:
+        if i == 0 or x.weekday() in (1, 3, 5) and R.random() < 0.8:
             k += 1
             out.append(ch("bjj_session", f"demo-bjj-{k:03d}", session_date=d(x), class_type="道着",
                           took_class=True, duration_min=90, techniques=R.choice(techs),
-                          sparring_rounds=R.randrange(2, 6), sparring_note=None, memo=None))
+                          sparring_rounds=R.randrange(2, 6), sparring_note=None, memo=R.choice(notes)))
     ws = TODAY - dt.timedelta(days=(TODAY.weekday() - 1) % 7)  # 이번 주 화요일
     out.append(ch("bjj_week", d(ws), week_start=d(ws), title="ガードパスの基本", memo=None, done=False))
+    for n, t in enumerate(["バックテイクとチョーク", "ハーフガードからのスイープ", "腕十字の連携", "エスケープ総復習"]):
+        w = ws + dt.timedelta(days=7 * (n + 1))
+        out.append(ch("bjj_week", d(w), week_start=d(w), title=t, memo=None, done=False))
+    for n, t in enumerate(["クローズドガード", "サイドコントロール", "三角絞めの入り方"]):
+        w = ws - dt.timedelta(days=7 * (n + 1))
+        out.append(ch("bjj_week", d(w), week_start=d(w), title=t, memo=None, done=n != 1))
+    out.append(ch("bjj_competition", "demo-comp-1", name="春の交流大会", comp_date=d(TODAY + dt.timedelta(days=101)), location="東京",
+                  division="白帯 -70kg", result=None, memo=None))
 
     # 몸무게
-    out.append(ch("body_profile", "me", height_cm=172.0, birth_date="1993-10-10"))
+    out.append(ch("body_profile", "me", height_cm=175.0, birth_date="1990-04-01"))
     out.append(ch("body_goal", "current", target_kg=68.0, target_date=d(TODAY + dt.timedelta(days=90)), memo=None))
-    kg = 73.4
-    for i in range(40, -1, -1):
+    kg = 76.6
+    for i in range(119, -1, -1):
         x = TODAY - dt.timedelta(days=i)
-        kg += R.uniform(-0.35, 0.25)
-        if R.random() < 0.85:
+        kg += R.uniform(-0.34, 0.26)
+        if i == 0 or R.random() < 0.8:
             out.append(ch("body_weight", d(x), record_date=d(x), kg=round(kg, 1), memo=None))
+
+    # 식단 (하루 합계)
+    meals = ["卵3個・おにぎり / 鶏むね定食 / サラダ", "オートミール / そば / 焼き魚定食", "ヨーグルト / カレー / 豆腐と味噌汁", "トースト / 親子丼 / 鍋"]
+    for i in range(29, -1, -1):
+        x = TODAY - dt.timedelta(days=i)
+        if R.random() < 0.85 or i == 0:
+            out.append(ch("body_meal", f"meal-{d(x)}", meal_date=d(x), kcal=R.randrange(1750, 2350, 10), protein=R.randrange(85, 140), memo=R.choice(meals)))
+
+    # 공부: 과목 · 기록 · 단어
+    subjects = [("資格試験", "#4f74c4", ["過去問を1回分", "間違えた問題の見直し", "SQLの復習"]), ("英語", "#2f9e78", ["リスニング", "単語50個", "短い記事を読む"]),
+                ("プログラミング", "#c98a1b", ["Springのテストを書く", "SwiftUIの練習", "設計の本を読む"])]
+    for n, (name, color, _) in enumerate(subjects):
+        out.append(ch("study_subject", f"demo-sub-{n + 1}", name=name, color=color, goal_min=30, sort=n + 1, active=True, memo=None))
+    k = 0
+    for i in range(170, -1, -1):
+        x = TODAY - dt.timedelta(days=i)
+        if i > 11 and R.random() > (0.72 if slept[x] else 0.35):
+            continue
+        for name, _, todo in R.sample(subjects, R.choice([1, 1, 2])):
+            k += 1
+            out.append(ch("study_log", f"demo-study-{k:03d}", study_date=d(x), subject=name, minutes=R.choice([15, 30, 30, 45, 60, 90]), content=R.choice(todo)))
+    words = [("improve", "ɪmˈpruːv", "改善する", "Small steps improve your life."), ("consistent", "kənˈsɪstənt", "一貫した", "Be consistent."),
+             ("estimate", "ˈestɪmeɪt", "見積もる", "Estimate the cost first."), ("reliable", "rɪˈlaɪəbl", "信頼できる", "A reliable server."),
+             ("constraint", "kənˈstreɪnt", "制約", "Work within the constraints."), ("deploy", "dɪˈplɔɪ", "配備する", "We deploy on Fridays?"),
+             ("latency", "ˈleɪtənsi", "遅延", "Low latency matters."), ("concise", "kənˈsaɪs", "簡潔な", "Keep it concise."),
+             ("trade-off", "ˈtreɪdɔːf", "両立しない関係", "Every design has a trade-off."), ("resolve", "rɪˈzɑːlv", "解決する", "Resolve the conflict.")]
+    for n, (w, r, m_, e) in enumerate(words):
+        out.append(ch("study_word", f"demo-word-{n + 1:02d}", subject="英語", word=w, reading=r, meaning=m_, example=e,
+                      right_cnt=R.randrange(0, 7), wrong_cnt=R.randrange(0, 3), last_quiz=None))
+
+    # 일정
+    for n, (days_, hm, title, memo) in enumerate([(0, "19:30", "柔術クラス", None), (1, "10:00", "歯医者", "保険証を忘れない"), (2, "20:00", "オンライン勉強会", "15分だけ発表"),
+                                                  (4, "12:00", "友だちとランチ", None), (6, "09:00", "模擬試験", "時計を持っていく"), (9, "18:30", "忘年会", None), (13, "08:40", "出張", "朝の新幹線"), (-3, "11:00", "美容院", None)]):
+        x = TODAY + dt.timedelta(days=days_)
+        out.append(ch("schedule_event", f"demo-event-{n + 1}", title=title, start_at=f"{d(x)}T{hm}", end_at=None, all_day=False,
+                      remind_min=60, memo=memo, done=days_ < 0))
 
     # D-day
     for i, (title, days, cat, pin) in enumerate((("資格試験", 200, "STUDY", True), ("韓国旅行", 40, "TRAVEL", True),
                                                   ("免許更新", 120, "ETC", False))):
         out.append(ch("schedule_dday", f"demo-dday-{i + 1}", title=title, target_date=d(TODAY + dt.timedelta(days=days)),
                       category=cat, repeat_type="NONE", pinned=pin, memo=None))
-    out.append(ch("life_quote", "demo-quote-1", quote_date=d(TODAY), text="小さな記録の積み重ねが大きな変化になる", tag=None))
+    for n, (text, tag) in enumerate([("小さな記録の積み重ねが大きな変化になる", "習慣"), ("完璧より、続けること", "習慣"), ("急いでいる日ほど、ゆっくり始める", "朝"),
+                                     ("負けた理由は、次の練習メニュー", "柔術"), ("使う前に、一晩だけ待つ", "お金")]):
+        out.append(ch("life_quote", f"demo-quote-{n + 1}", quote_date=d(TODAY - dt.timedelta(days=n * 9)), text=text, tag=tag))
     return out
 
 
