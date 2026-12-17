@@ -55,3 +55,6 @@ demo/몸관리/
 demo/ios/gen/
 demo/ios/build/
 demo/ios/*.xcodeproj/
+
+# 내 서명 팀
+ios/Local.xcconfig
