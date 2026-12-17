@@ -19,6 +19,7 @@ Wallet_*/
 # ===== 빌드 / IDE / OS =====
 target/
 build/
+*.noindex/
 bin/
 out/
 .gradle/
@@ -54,6 +55,7 @@ demo/가계부/
 demo/몸관리/
 demo/ios/gen/
 demo/ios/build/
+demo/ios/build.noindex/
 demo/ios/*.xcodeproj/
 
 # 내 서명 팀

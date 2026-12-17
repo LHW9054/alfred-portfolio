@@ -117,9 +117,9 @@ iphone() {
   DEV=$(xcrun devicectl list devices 2>/dev/null | awk '/physical/ && /iPhone/ && /connected|available/ {for(i=1;i<=NF;i++) if ($i ~ /^[0-9A-F]{8}-[0-9A-F]{16}$/) print $i}' | head -1)
   [[ -n $DEV ]] || { echo "❌ 아이폰이 안 보여요. 케이블을 연결하고 잠금을 풀어 주세요."; exit 1; }
   echo "빌드 (1~3분)"
-  xcodebuild -project "$DEMO/ios/AlfredDemo.xcodeproj" -scheme AlfredDemo -configuration Debug -derivedDataPath "$DEMO/ios/build" \
+  xcodebuild -project "$DEMO/ios/AlfredDemo.xcodeproj" -scheme AlfredDemo -configuration Debug -derivedDataPath "$DEMO/ios/build.noindex" \
     -destination 'generic/platform=iOS' -allowProvisioningUpdates ALFRED_FALLBACK="http://$IP:$PORT" ALFRED_KEY="$(cat "$KEY")" build | tail -2
-  APP=$DEMO/ios/build/Build/Products/Debug-iphoneos/AlfredDemo.app
+  APP=$DEMO/ios/build.noindex/Build/Products/Debug-iphoneos/AlfredDemo.app
   xcrun devicectl device install app --device "$DEV" "$APP" >/dev/null
   xcrun devicectl device process launch --device "$DEV" --terminate-existing local.alfred.demo >/dev/null 2>&1 || echo "(폰이 잠겨 있어서 자동으로 못 열었어요)"
   echo "✅ 'Alfred Demo' 설치 (개인용 Alfred 와 따로, 7일마다 다시 설치)"
@@ -135,9 +135,9 @@ simulator() {
     xcrun simctl boot "$SIM"; open -a Simulator
   fi
   echo "빌드 (1~3분)"
-  xcodebuild -project "$DEMO/ios/AlfredDemo.xcodeproj" -scheme AlfredDemo -configuration Debug -derivedDataPath "$DEMO/ios/build" \
+  xcodebuild -project "$DEMO/ios/AlfredDemo.xcodeproj" -scheme AlfredDemo -configuration Debug -derivedDataPath "$DEMO/ios/build.noindex" \
     -destination "id=$SIM" CODE_SIGNING_ALLOWED=NO ALFRED_ONLY="$URL" ALFRED_KEY="$(cat "$KEY")" build | tail -2
-  xcrun simctl install "$SIM" "$DEMO/ios/build/Build/Products/Debug-iphonesimulator/AlfredDemo.app"
+  xcrun simctl install "$SIM" "$DEMO/ios/build.noindex/Build/Products/Debug-iphonesimulator/AlfredDemo.app"
   xcrun simctl launch "$SIM" local.alfred.demo >/dev/null
   echo "✅ 시뮬레이터에서 'Alfred Demo' 를 열었어요"
 }

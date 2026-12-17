@@ -1,3 +1,4 @@
 build/
+*.noindex/
 Alfred.xcodeproj/
 Local.xcconfig

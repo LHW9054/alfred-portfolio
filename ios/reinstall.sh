@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}
-APP=build/Build/Products/Debug-iphoneos/Alfred.app
+APP=build.noindex/Build/Products/Debug-iphoneos/Alfred.app
 PROFILES="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 OLD="$HOME/Library/Developer/Xcode/UserData/alfred-old-profiles/$(date +%Y%m%d-%H%M%S)"
 

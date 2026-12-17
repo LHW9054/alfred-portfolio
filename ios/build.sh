@@ -18,8 +18,8 @@ TEAMARG=()
 case "${1:-sim}" in
   sim)
     xcodebuild -project Alfred.xcodeproj -scheme Alfred -configuration Debug \
-      -derivedDataPath build -destination 'generic/platform=iOS Simulator' ALFRED_FALLBACK="$FALLBACK" ALFRED_KEY="$KEY" build | tail -3 ;;
+      -derivedDataPath build.noindex -destination 'generic/platform=iOS Simulator' ALFRED_FALLBACK="$FALLBACK" ALFRED_KEY="$KEY" build | tail -3 ;;
   device)
-    xcodebuild -project Alfred.xcodeproj -scheme Alfred -configuration Debug -derivedDataPath build \
+    xcodebuild -project Alfred.xcodeproj -scheme Alfred -configuration Debug -derivedDataPath build.noindex \
       -destination 'generic/platform=iOS' -allowProvisioningUpdates "${TEAMARG[@]}" ALFRED_FALLBACK="$FALLBACK" ALFRED_KEY="$KEY" build | tail -3 ;;
 esac
