@@ -639,6 +639,7 @@ struct EditTxSheet: View {
     let w: [String: Any]
     var isNew = false   // 쓰기의 더 보기: 자세히 적어서 새로 기록
     var title: String? = nil   // 영수증으로 채운 창은 '영수증 확인'
+    var ahead = false          // 예상외 지출: 앞날 날짜도 고를 수 있음 (그날까지는 '예정')
     var done: () async -> Void
     @EnvironmentObject var outbox: Outbox
     @Environment(\.dismiss) private var dismiss
@@ -681,7 +682,7 @@ struct EditTxSheet: View {
                         ForEach(WalletTab.withPicked(WalletTab.order("catOrder", WalletTab.cats, w), cat), id: \.self) { Text(L($0)).tag($0) }
                         Text(L("＋ 새 분류…")).tag(Self.addTag)
                     }
-                    DatePicker(L("날짜"), selection: $date, in: ...Date(), displayedComponents: .date)
+                    DatePicker(L("날짜"), selection: $date, in: ...(ahead ? Date.distantFuture : Date()), displayedComponents: .date)
                     Toggle(L("꼭 필요한 지출"), isOn: $essential)
                     TextField(L("메모"), text: $memo).limit($memo, Limit.memo)
                 }
@@ -734,7 +735,7 @@ struct EditTxSheet: View {
         await outbox.save(kind: "money_tx", id: isNew ? uuid() : s(t["id"]), data: [
             "tx_date": .string(d), "kind": .string(s(t["kind"]).isEmpty ? "EXPENSE" : s(t["kind"])), "account_id": .string(account), "to_account": .null,
             "amount": .number(Double(Int(amount.filter(\.isNumber)) ?? 0)), "place": opt(place), "item": opt(item),
-            "category": .string(cat), "essential": .bool(essential), "planned": .bool((t["planned"] as? Bool) ?? false), "bill_month": billMonth, "memo": opt(memo)],
+            "category": .string(cat), "essential": .bool(essential), "planned": .bool(ahead ? d > todayStr : (t["planned"] as? Bool) ?? false), "bill_month": billMonth, "memo": opt(memo)],
                           deleted: delete)
         await done()
         dismiss()
@@ -757,6 +758,7 @@ struct MonthTab: View {
     @State private var stopTarget: [String: Any]? = nil
     @State private var showAdd = false
     @State private var failMsg: String? = nil
+    @State private var extraEdit: EditTarget? = nil   // 예상외 지출 쓰기·고치기
 
     /// 고정지출 한 줄: 고정 지출 또는 카드값
     struct Out: Identifiable { let id: String; let day: Int; let krw: Bool; let paid: Bool; let bill: Bool; let raw: [String: Any] }
@@ -839,6 +841,7 @@ struct MonthTab: View {
                         row("\(Fmt.shortDate(s(items[i]["due"])))  \(name)", Fmt.yen(n(items[i]["amount"])), color: name.contains("카드값") ? MCardTint.expense : nil)
                     }
                 }
+                extraAndPocket(ni.reduce(0) { $0 + n($1["amount"]) }, n(nx["need"]))
             } else {
                 // 지난달: 수입 · 쓴 돈
                 MCard(title: L("수입"), trailing: Fmt.yen(income.reduce(0) { $0 + n($1["amount"]) }), tint: MCardTint.excelIn) {
@@ -866,6 +869,9 @@ struct MonthTab: View {
             Button(L("취소"), role: .cancel) { stopTarget = nil }
         } message: { Text(stopTarget.map { "\(s($0["name"])) · \(L("지난 기록은 그대로 남아요")) " } ?? "") }
         .alert(failMsg ?? "", isPresented: Binding(get: { failMsg != nil }, set: { if !$0 { failMsg = nil } })) { Button(L("확인"), role: .cancel) {} }
+        .sheet(item: $extraEdit) { e in
+            EditTxSheet(t: e.t, accounts: arr(w["accounts"]).filter { s($0["kind"]) != "ENVELOPE" }, w: w, isNew: e.isNew, title: L("예상외 지출"), ahead: true) { await reload() }
+        }
         .sheet(isPresented: $showAdd) { AddFixedSheet(accounts: arr(w["accounts"]).filter { s($0["kind"]) != "ENVELOPE" }) { await reload() } }
     }
 
@@ -912,6 +918,55 @@ struct MonthTab: View {
         if ok { await reload() } else { failMsg = L("맥에 연결됐을 때 다시 해 주세요 (집 와이파이 · 맥 켜짐)") }
     }
 
+    // ───── 예상외 지출 · 용돈 (체크하는 줄이 아니라 자동으로 계산해서 보여 주는 칸) ─────
+    /// 그 달의 예상외 지출: '꼭 필요한 지출'로 적은 것 (고정 항목·카드값 체크로 생긴 기록은 빼고). 앞날 날짜면 '예정'
+    func extras(_ ym: String) -> [[String: Any]] {
+        mergedTxs(w, outbox).filter { t in
+            let id = s(t["id"])
+            return s(t["kind"]) == "EXPENSE" && (t["essential"] as? Bool) == true && s(t["tx_date"]).hasPrefix(ym)
+                && !["fxtx-", "billtx-", "carddiff-"].contains(where: id.hasPrefix) && !s(t["item"]).hasPrefix("카드값 차이")
+        }.sorted { s($0["tx_date"]) < s($1["tx_date"]) }
+    }
+
+    /// 용돈 = 수입 − 고정지출 − 예상외 지출. 카드로 낸 예상외 지출은 다음 달 카드값으로 나가니 여기서는 안 뺌 (두 번 빼지 않게)
+    @ViewBuilder func extraAndPocket(_ sumIn: Double, _ sumOut: Double) -> some View {
+        let cards = Set(arr(w["accounts"]).filter { s($0["kind"]) == "CARD" }.map { s($0["id"]) })
+        let list = extras(ym), sum = list.reduce(0) { $0 + (cards.contains(s($1["account_id"])) ? 0 : n($1["amount"])) }
+        let pocket = sumIn - sumOut - sum
+        MCard(title: L("예상외 지출"), trailing: Fmt.yen(sum), tint: MCardTint.expense) {
+            ForEach(list.indices, id: \.self) { i in
+                let t = list[i], card = cards.contains(s(t["account_id"])), plan = (t["planned"] as? Bool) == true
+                Button { extraEdit = EditTarget(id: s(t["id"]), t: t) } label: {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text([s(t["item"]), s(t["place"]), L(s(t["category"]))].first { !$0.isEmpty } ?? L("지출")).lineLimit(2).multilineTextAlignment(.leading)
+                            Text([Fmt.shortDate(s(t["tx_date"])), plan ? L("예정") : "", card ? L("다음 달 카드값으로") : ""].filter { !$0.isEmpty }.joined(separator: " · "))
+                                .font(.caption2).foregroundStyle(plan && s(t["tx_date"]) < todayStr ? MCardTint.expense : .secondary)
+                        }
+                        Spacer()
+                        Text(Fmt.yen(n(t["amount"]))).monospacedDigit().fixedSize().foregroundStyle(plan || card ? Color.secondary : Palette.ink)
+                    }
+                    .font(.body).foregroundStyle(Palette.ink).padding(.vertical, 5).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+            Button {
+                let pay = arr(w["accounts"]).first { s($0["role"]) == "POCKET" } ?? arr(w["accounts"]).first
+                extraEdit = EditTarget(id: "new", t: ["kind": "EXPENSE", "tx_date": ym == String(todayStr.prefix(7)) ? todayStr : "\(ym)-01", "account_id": s(pay?["id"]), "category": "기타", "essential": true], isNew: true)
+            } label: { linkRow(L("＋ 추가"), icon: "plus.circle") }.buttonStyle(.plain)
+        }
+        MCard {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("용돈")).font(.headline)
+                    Text(L("수입 − 고정지출 − 예상외 지출")).font(.caption2).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Text((pocket < 0 ? "−" : "") + Fmt.yen(abs(pocket))).font(.title2.weight(.heavy)).monospacedDigit().oneLine().foregroundStyle(pocket < 0 ? MCardTint.expense : Palette.ink)
+            }
+            .foregroundStyle(Palette.ink)
+        }
+    }
+
     @ViewBuilder func now(_ income: [[String: Any]]) -> some View {
         let fixed = arr(w["fixed"]).map(fixedNow)
         let ins = fixed.filter { s($0["flow"]) == "IN" }
@@ -942,6 +997,7 @@ struct MonthTab: View {
                 }
             }
         }
+        extraAndPocket((yenIn + other).reduce(0) { $0 + n($1["amount"]) }, yen.reduce(0) { $0 + n($1.raw["amount"]) })
         // 원화는 엔화와 섞지 않고 맨 아래 따로 (12/8 후기). 원화 수입은 있을 때만 · 몇 줄 안 되니 접지 않고 체크만
         if !wonIn.isEmpty {
             MCard(title: "🇰🇷 \(L("원화 수입"))", trailing: Fmt.won(wonIn.reduce(0) { $0 + n($1["amount"]) }), tint: MCardTint.excelIn) { ForEach(wonIn.indices, id: \.self) { fixedRow(wonIn[$0]) } }

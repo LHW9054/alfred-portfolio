@@ -10,6 +10,11 @@ struct HomeData: Codable {
     var body: Body
     var habits: Habits?
     var wallet: Wallet?
+    var study: Study?
+    var quote: Quote?
+
+    struct Study: Codable { var streak: Int?; var todayMinutes: Int?; var monthMinutes: Int? }
+    struct Quote: Codable { var text: String }
 
     struct DDay: Codable, Identifiable {
         var id: String
@@ -81,15 +86,16 @@ struct HomeData: Codable {
         var goalKgLeft: Double?
     }
 
-    /// 오늘 4가지 (12/8: 수면·공부 기록은 뺌)
+    /// 오늘 6가지: 수면 · 금연 · 금주 · 절약 · 주짓수 · 공부
     struct Habits: Codable {
-        struct Items: Codable { var smoke: Bool?; var drink: Bool?; var saving: Bool?; var bjj: Bool? }
+        struct Items: Codable { var sleep: Bool? = nil; var smoke: Bool?; var drink: Bool?; var saving: Bool?; var bjj: Bool?; var study: Bool? = nil }
         struct Record: Codable { var no_smoke: Bool?; var no_drink: Bool?; var memo: String? }
         var day: String
         var items: Items
         var score: Int
         var label: String?
         var record: Record?
+        var sleepHours: Double?
         var smokeDays: Int?
         var drinkDays: Int?
         var drinkWeek: Int?       // 이번 주(월~) 마신 날
@@ -154,7 +160,8 @@ extension HomeData {
         if let end = f.date(from: "\(day.prefix(4))-12-31") { h.body.yearDaysLeft = cal.dateComponents([.day], from: b, to: end).day ?? 0 }
         if var hb = habits {
             hb.day = day; hb.record = nil; hb.drank = false; hb.score = 0; hb.label = nil
-            hb.items = .init(smoke: true, drink: true, saving: nil, bjj: false)
+            hb.items = .init(smoke: true, drink: true, saving: nil, bjj: false); hb.sleepHours = nil
+            h.study?.todayMinutes = 0
             hb.smokeDays = hb.smokeDays.map { $0 + gap }; hb.drinkDays = hb.drinkDays.map { $0 + gap }
             if newWeek { hb.drinkWeek = 0 }
             h.habits = hb
@@ -216,14 +223,14 @@ extension View {
     func oneLine(_ scale: CGFloat = 0.5) -> some View { lineLimit(1).minimumScaleFactor(scale) }
 }
 
-/// 오늘 4가지 이름·아이콘 (웹과 같은 순서)
+/// 오늘 6가지 이름·아이콘 (웹과 같은 순서)
 enum HabitItem: String, CaseIterable, Identifiable {
-    case smoke, drink, saving, bjj
+    case sleep, smoke, drink, saving, bjj, study
     var id: String { rawValue }
-    var name: String { ["smoke": "금연", "drink": "금주", "saving": "절약", "bjj": "주짓수"][rawValue]! }
-    var icon: String { ["smoke": "🚭", "drink": "🍺", "saving": "💰", "bjj": "🥋"][rawValue]! }
+    var name: String { ["sleep": "수면", "smoke": "금연", "drink": "금주", "saving": "절약", "bjj": "주짓수", "study": "공부"][rawValue]! }
+    var icon: String { ["sleep": "😴", "smoke": "🚭", "drink": "🍺", "saving": "💰", "bjj": "🥋", "study": "📚"][rawValue]! }
     func value(_ i: HomeData.Habits.Items) -> Bool? {
-        switch self { case .smoke: i.smoke; case .drink: i.drink; case .saving: i.saving; case .bjj: i.bjj }
+        switch self { case .sleep: i.sleep; case .study: i.study; case .smoke: i.smoke; case .drink: i.drink; case .saving: i.saving; case .bjj: i.bjj }
     }
 }
 

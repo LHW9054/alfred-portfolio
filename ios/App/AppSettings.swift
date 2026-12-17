@@ -5,7 +5,8 @@ final class AppSettings: ObservableObject {
     static let shared = AppSettings()
 
     // 보안
-    @AppStorage("lockEnabled") var lockEnabled = !Lang.isJa   // 일본어 데모 앱은 남에게 건네 보여 주므로 기본 꺼짐 (12/15)
+    static let isDemo = Bundle.main.bundleIdentifier == "local.alfred.demo"
+    @AppStorage("lockEnabled") var lockEnabled = !AppSettings.isDemo   // 데모 앱(가짜 데이터)은 남에게 건네 보여 주므로 기본 꺼짐. 본 앱은 기본 켜짐
     @AppStorage("lockDelay") var lockDelay = 0            // 앱을 나갔다 온 뒤 몇 초 지나면 잠글지 (0 = 바로)
 
     // 알림 (분 단위: 7*60 = 07:00)

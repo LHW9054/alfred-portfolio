@@ -2,7 +2,7 @@ import SwiftUI
 import WebKit
 import CryptoKit
 
-/// 가계부·주짓수·몸무게 화면.
+/// 가계부·주짓수·몸무게·더보기(공부·일정·분석·문장) 화면.
 /// 화면 파일(html/css/js)은 앱 안에 들어 있어서 맥이 없어도 열리고,
 /// 데이터(/api)는 맥에 물어보되 안 되면 마지막으로 받은 값을 보여 준다.
 /// 저장은 웹 화면이 폰(IndexedDB)에 먼저 쌓았다가 맥에 닿으면 보낸다.
@@ -225,10 +225,8 @@ struct WebView: UIViewRepresentable {
         cfg.setURLSchemeHandler(AlfredScheme(), forURLScheme: AlfredScheme.scheme)
         cfg.applicationNameForUserAgent = "AlfredApp"   // 웹 화면이 '앱 안'임을 알고 자기 메뉴를 숨김
         cfg.userContentController.add(WebBridge(), name: "alfred")
-        // 일본어 데모 앱(ja.lproj 만 있는 빌드)이면 웹 화면도 일본어로 (12/15 포트폴리오 데모). 개인용 앱은 그대로 한국어
-        if Lang.isJa {
-            cfg.userContentController.addUserScript(WKUserScript(source: "window.ALFRED_LANG='ja'", injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        }
+        // 앱 언어(아이폰 설정 → 앱 → 언어)와 웹 화면 언어를 같게
+        cfg.userContentController.addUserScript(WKUserScript(source: "window.ALFRED_LANG='\(Lang.isJa ? "ja" : "ko")'", injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let w = WKWebView(frame: .zero, configuration: cfg)
         w.scrollView.showsVerticalScrollIndicator = false
         w.scrollView.showsHorizontalScrollIndicator = false

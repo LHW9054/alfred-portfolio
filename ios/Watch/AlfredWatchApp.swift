@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// 애플워치: 오늘 4가지(눌러서 체크) · 하루 용돈 · 금연/금주·D-day
+/// 애플워치: 오늘 6가지(눌러서 체크) · 하루 용돈 · 금연/금주·D-day
 @main
 struct AlfredWatchApp: App {
     @StateObject private var outbox = Outbox.shared
@@ -45,7 +45,7 @@ struct WatchRoot: View {
         await load()
     }
 
-    // 1) 오늘: 날짜 · 하루 4가지 (둥근 네모, 누르면 체크)
+    // 1) 오늘: 날짜 · 하루 6가지 (둥근 네모, 누르면 체크)
     var scorePage: some View {
         VStack(spacing: 6) {
             if let h = home, let hb = h.habits {
@@ -54,11 +54,11 @@ struct WatchRoot: View {
                     Text(Fmt.shortDate(h.today)).font(.headline)
                     Spacer()
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 2), spacing: 5) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 5), count: 3), spacing: 5) {
                     ForEach(HabitItem.allCases) { i in
                         let on = i.value(hb.items) == true
                         Button { Task { await tap(i, hb) } } label: {
-                            Text(i.icon).font(.system(size: 26))
+                            Text(i.icon).font(.system(size: 22))
                                 .grayscale(on ? 0 : 1).opacity(on ? 1 : 0.4)
                                 .frame(maxWidth: .infinity).frame(height: 56)
                                 .background(on ? Color.white.opacity(0.22) : Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))

@@ -1,7 +1,7 @@
 import SwiftUI
 import WidgetKit
 
-/// 맥 바탕화면 위젯: 날짜·D-day · 하루 4가지 · 하루 용돈 (이 맥의 서버에서 30분마다)
+/// 맥 바탕화면 위젯: 날짜·D-day · 하루 6가지 · 하루 용돈 (이 맥의 서버에서 30분마다)
 struct MEntry: TimelineEntry { let date: Date; let home: HomeData? }
 
 struct MProvider: TimelineProvider {
@@ -148,7 +148,7 @@ struct AlfredMacWidget: Widget {
                 .containerBackground(for: .widget) { Palette.bg }
         }
         .configurationDisplayName("Alfred")
-        .description("날짜 · D-day · 하루 4가지 · 하루 용돈")
+        .description("날짜 · D-day · 하루 6가지 · 하루 용돈")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

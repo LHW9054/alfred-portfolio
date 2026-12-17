@@ -1,8 +1,10 @@
 import SwiftUI
+import WidgetKit
 
 /// 홈: 타일형 (12/7 후기 'B안' · 그라데이션·그림자 없이 한 가지 색)
 ///  프로필(테두리 색 = 맥에 올라갔는지) · 날짜와 D-day(세로로) · 하루 용돈 · 운동[주짓수|몸무게] · [금연][금주]
-///  한 화면에 다 들어옴(스크롤 없음): 남는 높이는 D-day 칸이 씀. 칸을 누르면 바로 기록 (12/8 후기: 수면·공부·잔고 칸은 뺌)
+///  한 화면에 다 들어옴(스크롤 없음): 남는 높이는 D-day 칸이 씀. 칸을 누르면 바로 기록
+///  맨 아래 얇은 두 칸은 수면·공부 (누르면 더보기 안의 그 화면)
 struct HomeView: View {
     @EnvironmentObject var outbox: Outbox
     @Environment(\.scenePhase) private var phase
@@ -78,6 +80,7 @@ struct HomeView: View {
             home = applyPending(r.data)
             noData = false
             status.reachable = !r.fromCache
+            if !r.fromCache { WidgetCenter.shared.reloadAllTimelines() }
         } catch {
             status.reachable = false
             noData = home == nil
@@ -143,7 +146,7 @@ struct HomeView: View {
     }
 
     // ───── 맨 위: 프로필(상태) · 한/日 ─────
-    /// 태어난 날부터 오늘까지 (작게): D+10,900 (만 29세)
+    /// 태어난 날부터 오늘까지 (작게): D+10,000 (만 27세)
     func birthText(_ b: String) -> some View {
         let p = b.prefix(10).split(separator: "-").compactMap { Int($0) }
         var age = 0, days = 0
@@ -229,6 +232,10 @@ struct HomeView: View {
                 tile("nosign", L("금연"), hb?.smokeDays.map { "D+\($0)" } ?? "—", sub: "", lit: hb != nil && hb?.items.smoke != false) { ask = .smoke }
                 tile("wineglass", L("금주"), hb?.drinkDays.map { "D+\($0)" } ?? "—", sub: drinkSub(hb), lit: hb != nil && hb?.items.drink != false) { ask = .drink }
             }
+            pair {
+                slim("bed.double", L("수면"), hb?.sleepHours.map { String(format: "%.1fh", $0) } ?? "—", lit: hb?.items.sleep == true) { router.more("/today.html") }
+                slim("book", L("공부"), h.study?.todayMinutes.map { "\($0)\(L("분"))" } ?? "—", lit: hb?.items.study == true) { router.more("/study.html") }
+            }
         }
     }
 
@@ -299,6 +306,22 @@ struct HomeView: View {
             .frame(maxWidth: .infinity, minHeight: 104, maxHeight: .infinity, alignment: .topLeading)
             .background(lit ? Palette.lit : Palette.card, in: RoundedRectangle(cornerRadius: corner, style: .continuous))
             .animation(.easeInOut(duration: 0.25), value: lit)
+        }
+        .buttonStyle(PressStyle())
+    }
+
+    /// 한 줄짜리 얇은 칸 (수면 · 공부)
+    func slim(_ icon: String, _ title: String, _ value: String, lit: Bool, action: @escaping () -> Void) -> some View {
+        Button { bump += 1; action() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icon).font(.system(size: 15, weight: .medium)).frame(width: 22, alignment: .leading)
+                Text(title).font(.caption.weight(.semibold)).oneLine(0.8)
+                Spacer(minLength: 4)
+                Text(value).font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit().oneLine(0.6)
+            }
+            .foregroundStyle(lit ? Palette.onLit : Palette.ink)
+            .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 46)
+            .background(lit ? Palette.lit : Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(PressStyle())
     }
@@ -482,6 +505,7 @@ struct HomeSkeleton: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Palette.card)
             box(118); box(124)
             HStack(spacing: 10) { box(104); box(104) }
+            HStack(spacing: 10) { box(46); box(46) }
         }
         .opacity(dim ? 0.45 : 1)
         .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: dim)

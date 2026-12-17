@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import UserNotifications
 
 /// 잠금 화면에서 알림 버튼을 누르면 앱이 화면 없이 뒤에서만 깨어난다.
@@ -43,6 +44,7 @@ struct AlfredApp: App {
         .onChange(of: phase) { _, p in
             if p == .active { AppLog.info("app_open"); Task { await outbox.flush(); await Reminders.pendingNotice(0); await Backup.shared.refresh() } }
             if p == .background {
+                WidgetCenter.shared.reloadAllTimelines()
                 AutoSync.scheduleIfNeeded()
                 let n = SyncStatus.shared.total(outbox)
                 Task { await Reminders.pendingNotice(n) }
@@ -51,7 +53,7 @@ struct AlfredApp: App {
     }
 }
 
-/// 아래 메뉴: 홈 · 돈 · 운동 · 설정. 눌러도 되고 화면을 옆으로 밀어도 넘어감 (12/8 후기)
+/// 아래 메뉴: 홈 · 돈 · 운동 · 더보기 · 설정. 눌러도 되고 화면을 옆으로 밀어도 넘어감 (12/8 후기)
 struct RootView: View {
     @EnvironmentObject var settings: AppSettings
     @ObservedObject var router = AppRouter.shared
@@ -93,13 +95,14 @@ struct RootView: View {
         case .home: HomeView()
         case .money: MoneyView(start: router.moneyStart).id(router.moneyToken)
         case .sport: SportView(index: router.sportStart).id(router.sportToken)
+        case .more: WebTab(path: router.morePath, title: MainTab.more.title).id(router.moreToken)
         case .settings: SettingsView()
         }
     }
 
 }
 
-/// 화면 위 제목. 네 화면은 옆으로 넘기는 페이지라 NavigationStack 을 넣지 않음:
+/// 화면 위 제목. 다섯 화면은 옆으로 넘기는 페이지라 NavigationStack 을 넣지 않음:
 /// 넘어가는 중에 다시 그려지면 제목줄끼리 부딪쳐 앱이 꺼졌음 (12/8 점검)
 struct PageTitle<T: View>: View {
     let title: String

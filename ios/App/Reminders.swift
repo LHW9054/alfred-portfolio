@@ -13,6 +13,8 @@ final class AppRouter: ObservableObject {
     @Published var page: MainTab = .home { didSet { if page != oldValue, page != .home { AppLog.info("open_\(page == .money ? "wallet" : page.rawValue)") } } }
     var sportStart = 0                  // 운동 화면을 열 때 주짓수 0 · 몸무게 1
     @Published var sportToken = 0
+    var morePath = "/more.html"        // 더보기에서 바로 열 화면 (수면 → 오늘, 공부 → 공부)
+    @Published var moreToken = 0
     var moneyStart = 0                  // 돈 화면을 열 때 쓰기 0 · 고정지출 1 · 자산 2
     @Published var moneyToken = 0       // 바뀌면 돈 화면을 새로 엶 (떠 있던 창 닫기 · 금액 칸 커서)
     @Published var focusSpend = false   // 단축어 주소로 열면 쓰기의 금액 칸에 바로 커서
@@ -27,9 +29,13 @@ final class AppRouter: ObservableObject {
         switch d {
         case .wallet, .ledger, .assets: moneyStart = d == .wallet ? 0 : d == .ledger ? 1 : 2; moneyToken += 1; page = .money
         case .bjj, .body: sportStart = d == .bjj ? 0 : 1; sportToken += 1; page = .sport
+        case .more: morePath = "/more.html"; moreToken += 1; page = .more
         case .settings: page = .settings
         }
     }
+
+    /// 홈의 수면·공부 칸 → 더보기 안의 그 화면
+    func more(_ path: String) { morePath = path; moreToken += 1; page = .more }
 
     private func clear(_ then: @escaping @MainActor () -> Void) {
         let open = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).contains { $0.rootViewController?.presentedViewController != nil }
@@ -39,7 +45,7 @@ final class AppRouter: ObservableObject {
         Task { try? await Task.sleep(for: .milliseconds(700)); then() }
     }
 
-    /// 단축어 앱에서 여는 주소: alfredapp://quick/spend 등
+    /// 위젯·제어 센터·단축어에서 여는 주소: alfredapp://quick/spend 등
     func open(_ url: URL) {
         guard url.scheme == "alfredapp" else { return }
         let k = url.lastPathComponent
@@ -57,15 +63,15 @@ final class AppRouter: ObservableObject {
 
 /// 아래 메뉴
 enum MainTab: String, CaseIterable, Identifiable {
-    case home, money, sport, settings
+    case home, money, sport, more, settings
     var id: String { rawValue }
-    var title: String { L(["home": "홈", "money": "돈", "sport": "운동", "settings": "설정"][rawValue]!) }
-    var icon: String { ["home": "house", "money": "yensign.circle", "sport": "dumbbell", "settings": "gearshape"][rawValue]! }
+    var title: String { L(["home": "홈", "money": "돈", "sport": "운동", "more": "더보기", "settings": "설정"][rawValue]!) }
+    var icon: String { ["home": "house", "money": "yensign.circle", "sport": "dumbbell", "more": "square.grid.2x2", "settings": "gearshape"][rawValue]! }
 }
 
 /// 자세한 화면들
 enum Detail: String, Identifiable {
-    case wallet, ledger, assets, bjj, body, settings
+    case wallet, ledger, assets, bjj, body, more, settings
     var id: String { rawValue }
 }
 

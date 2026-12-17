@@ -31,10 +31,21 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: local.alfred.ios
         INFOPLIST_FILE: App/Info.plist
-        TARGETED_DEVICE_FAMILY: "1"   # 아이폰만 (12/13: 아이패드 뺌)
+        TARGETED_DEVICE_FAMILY: "1"   # 아이폰만
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
+      - target: AlfredWidget
       - target: AlfredWatch
+  # 홈 화면 · 잠금 화면 위젯, 제어 센터 버튼
+  AlfredWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: local.alfred.ios.widget
+        INFOPLIST_FILE: Widget/Info.plist
+        TARGETED_DEVICE_FAMILY: "1"
   # 애플워치 앱 (아이폰 앱 안에 들어가서 같이 설치됨)
   AlfredWatch:
     type: application
